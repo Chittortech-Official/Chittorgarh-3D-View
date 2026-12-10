@@ -923,7 +923,7 @@ const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 1800
 const hemi = new THREE.HemisphereLight(0xFFFDF5, 0xC9B49A, 1.15);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xFFE5BF, 2.2);
+const sun = new THREE.DirectionalLight(0xFFE0B2, 2.4);
 sun.position.set(-62, 74, 68);
 sun.target.position.set(0, 4, 0);
 sun.castShadow = true;
@@ -938,18 +938,18 @@ const uTime = { value: 0 };
 const uDimBase = { value: 1.0 };
 
 const PAL = {
-  sand: ['#E3CBA0', '#4A5570'],
-  fort: ['#C9B49A', '#434E68'],
-  fortDark: ['#A88F74', '#333C52'],
-  terra: ['#D98B70', '#5B485D'],
-  green: ['#8EAD83', '#2B4446'],
-  greenDark: ['#72936A', '#223638'],
-  water: ['#A9C8DA', '#264166'],
-  rock: ['#B9A58D', '#2D3448'],
-  card: ['#FFFDF7', '#4A5570'],
+  sand: ['#E8CFA6', '#5E6882'],
+  fort: ['#D4B58D', '#505A72'],
+  fortDark: ['#AE8B65', '#3B4459'],
+  terra: ['#C96B4B', '#7A545E'],
+  green: ['#83A376', '#2D4846'],
+  greenDark: ['#67875E', '#233838'],
+  water: ['#9EC0D4', '#223B5E'],
+  rock: ['#B89E7E', '#30374A'],
+  card: ['#FFFDF7', '#5E6882'],
   ink: ['#292929', '#141B2E'],
-  path: ['#DEC8A4', '#3D4760'],
-  glow: ['#E3CBA0', '#6B5C4E', '#FFC870'],
+  path: ['#DFC59B', '#454E66'],
+  glow: ['#E8CFA6', '#8A6F52', '#FFB84D'],
   cloud: ['#FFFDF7', '#354363']
 };
 const toRGB = (hex) => { const c = new THREE.Color(hex); return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)]; };
@@ -1210,9 +1210,14 @@ function addMonumentLight(x, y, z) {
 function buildTerrain() {
   const b = new Builder();
   const orgPts = (pts, amp) => pts.map(([x, z], i) => [x + Math.sin(i * 2.1 + 0.4) * amp, z + Math.cos(i * 1.7 + 0.2) * amp]);
-  b.raw(slab(orgPts([[-36, -29], [-12, -33], [19, -31], [27, -14], [25, 8], [23, 25], [-16, 30], [-36, 18], [-39, -9]], 1.8), -1.8, 1.8), 'rock', { flat: true, th: 35 });
-  b.raw(slab(orgPts([[-29, -26], [-8, -28], [16, -27], [21, -9], [19, 10], [17, 22], [-13, 26], [-29, 14], [-31, -8]], 1.2), 0, 2.4), 'fortDark', { th: 35 });
-  b.raw(slab(orgPts([[-17, -24], [-2, -25], [14, -24], [16, -5], [15, 10], [14, 22], [-12, 23], [-18, 12], [-18, -10]], 0.65), 2.4, 2.4), 'fort', { flat: true, th: 35 });
+  b.raw(slab(orgPts([[-38, -32], [-12, -37], [20, -34], [28, -14], [26, 9], [23, 28], [-16, 33], [-38, 20], [-41, -10]], 2.1), -2.2, 2.2), 'rock', { flat: true, th: 35 });
+  b.raw(slab(orgPts([[-31, -28], [-8, -32], [17, -30], [22, -9], [20, 11], [18, 25], [-13, 28], [-31, 15], [-33, -9]], 1.4), 0, 2.4), 'fortDark', { th: 35 });
+  b.raw(slab(orgPts([[-18, -26], [-2, -28], [15, -26], [17, -5], [16, 11], [15, 24], [-13, 25], [-19, 13], [-19, -11]], 0.75), 2.4, 2.4), 'fort', { flat: true, th: 35 });
+
+  // Rugged escarpment outcrops along the hill slopes
+  for (const [ox, oy, oz, ow, oh, od, ry] of [[-24, -0.5, -24, 9, 2.5, 6, 0.4], [20, -0.2, -18, 7, 2.6, 8, -0.3], [-28, -0.8, 22, 10, 2.2, 7, -0.5], [19, -0.4, 20, 8, 2.4, 7, 0.4]]) {
+    b.box(ox, oy, oz, ow, oh, od, 'rock', { ry });
+  }
 
   const rock = new THREE.CylinderGeometry(1, 0.22, 1, 24, 5).toNonIndexed();
   const p = rock.attributes.position;
@@ -1239,9 +1244,18 @@ function buildWalls() {
     }
   }
   for (const [bx, bz] of [[-17, -24], [14, -24], [15, -8], [15, 6], [14, 22], [-12, 22.5], [-17, 4], [-17, -4]]) {
-    bOuter.cyl(bx, FY, bz, 1.5, 3.2, 'fort', { seg: 12 });
-    bOuter.cyl(bx, FY + 3.2, bz, 1.65, 0.35, 'sand', { seg: 12 });
-    const cap = makeDomeGeo(1.3, 0.75); cap.translate(bx, FY + 3.55, bz); bOuter.raw(cap, 'terra');
+    bOuter.cyl(bx, FY, bz, 1.55, 3.2, 'fort', { seg: 12 });
+    bOuter.cyl(bx, FY + 3.2, bz, 1.72, 0.35, 'sand', { seg: 12 });
+    const isCorner = (bx === -17 && bz === -24) || (bx === 14 && bz === -24) || (bx === 14 && bz === 22) || (bx === -12 && bz === 22.5);
+    if (isCorner) {
+      for (const [px, pz] of [[-0.62, -0.62], [0.62, -0.62], [-0.62, 0.62], [0.62, 0.62]]) {
+        bOuter.cyl(bx + px, FY + 3.55, bz + pz, 0.1, 1.15, 'card', { seg: 6 });
+      }
+      const cap = makeDomeGeo(1.1, 0.9); cap.translate(bx, FY + 4.7, bz); bOuter.raw(cap, 'terra');
+      addMonumentLight(bx, FY + 4.2, bz);
+    } else {
+      const cap = makeDomeGeo(1.3, 0.75); cap.translate(bx, FY + 3.55, bz); bOuter.raw(cap, 'terra');
+    }
   }
   bInner.box(-26, 2.4, -12, 1.1, 2.0, 26, 'fortDark');
   bInner.box(-22, 0.0, 18, 18, 2.2, 1.1, 'fortDark');
@@ -1515,20 +1529,36 @@ function buildLife() {
     GROUPS.life.add(sm); SMOKE.push({ m: sm, t: i / 6 });
   }
 
-  // Animated water shader (Padmini pool, Gaumukh tank & spout stream)
+  // Animated water shader (calm directional ripples, zero polka dots)
   waterMat = new THREE.ShaderMaterial({
-    uniforms: { uTime, uNight, cDay: { value: new THREE.Color('#A9C8DA') }, cNight: { value: new THREE.Color('#264166') } },
+    uniforms: { uTime, uNight, cDay: { value: new THREE.Color('#9EC0D4') }, cNight: { value: new THREE.Color('#1D3557') } },
     vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform float uTime; uniform float uNight; uniform vec3 cDay; uniform vec3 cNight; varying vec3 vW;
       void main(){
         vec3 c = mix(cDay, cNight, uNight);
-        float w = sin(vW.x * 1.6 + uTime * 1.1) * cos(vW.z * 1.4 - uTime * 0.9);
-        c += vec3(0.15) * smoothstep(0.62, 1.0, w);
-        c += vec3(0.28, 0.20, 0.08) * uNight * smoothstep(0.5, 1.0, w);
+        float w1 = sin(vW.x * 0.75 + vW.z * 0.45 + uTime * 1.15);
+        float w2 = sin(vW.z * 0.95 - vW.x * 0.35 - uTime * 0.85);
+        float band = smoothstep(0.35, 0.95, 0.5 * (w1 + w2));
+        c += vec3(0.11, 0.14, 0.16) * (1.0 - uNight * 0.65) * band;
+        c += vec3(0.20, 0.14, 0.05) * uNight * smoothstep(0.55, 1.0, band);
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`
   });
+  SHARED_ASSETS.add(waterMat);
+
+  // Subtle Rajasthani night sky stars
+  const starPos = new Float32Array(180 * 3);
+  for (let i = 0; i < 180; i++) {
+    const th = R(0, TAU), ph = R(0.18, 1.35), r = 460;
+    starPos[i * 3] = Math.cos(th) * Math.cos(ph) * r;
+    starPos[i * 3 + 1] = Math.sin(ph) * r;
+    starPos[i * 3 + 2] = Math.sin(th) * Math.cos(ph) * r;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  window._starMat = new THREE.PointsMaterial({ color: '#FFF4DC', size: 2.2, transparent: true, opacity: 0, depthWrite: false });
+  scene.add(new THREE.Points(starGeo, window._starMat));
   const lake = new THREE.Mesh(new THREE.CircleGeometry(7.2, 24).rotateX(-HP), waterMat);
   lake.scale.set(1.2, 1, 0.85); lake.position.set(14, 0.08, 22); GROUPS.life.add(lake);
   const tank = new THREE.Mesh(new THREE.CircleGeometry(4.0, 24).rotateX(-HP), waterMat);
@@ -1548,10 +1578,10 @@ controls.screenSpacePanning = false; controls.minPolarAngle = 0.28; controls.max
 controls.autoRotate = !STATE.reducedMotion; controls.autoRotateSpeed = 0.42;
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
-const HOME_THETA = Math.PI / 4, HOME_PHI = 0.92;
+const HOME_THETA = Math.PI / 4, HOME_PHI = 0.86;
 function fitRadius() {
   const a = innerWidth / innerHeight, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  return THREE.MathUtils.clamp(Math.max(58 / (t * a), 44 / t), 95, 240);
+  return THREE.MathUtils.clamp(Math.max(52 / (t * a), 40 / t), 76, 175);
 }
 const homeView = () => ({ target: new THREE.Vector3(-4, 4, 0), radius: fitRadius(), phi: HOME_PHI, theta: HOME_THETA });
 function getView() {
@@ -1918,8 +1948,8 @@ function deselectMonument(fromRoute = false) {
 }
 
 const TH = { t: 0 };
-const HEMI_D = [new THREE.Color('#FFFDF5'), new THREE.Color('#C9B49A'), 1.15], HEMI_N = [new THREE.Color('#7A90C8'), new THREE.Color('#1A2138'), 0.85];
-const SUN_D = [new THREE.Color('#FFE5BF'), 2.2], SUN_N = [new THREE.Color('#A8BCFF'), 0.6];
+const HEMI_D = [new THREE.Color('#FFFDF5'), new THREE.Color('#C9B49A'), 1.2], HEMI_N = [new THREE.Color('#7A90C8'), new THREE.Color('#252E47'), 0.95];
+const SUN_D = [new THREE.Color('#FFE0B2'), 2.4], SUN_N = [new THREE.Color('#B4C8FF'), 0.72];
 
 function applyTheme(t) {
   uNight.value = t;
@@ -1927,9 +1957,10 @@ function applyTheme(t) {
   scene.fog.color.copy(scene.background);
   hemi.color.copy(HEMI_D[0]).lerp(HEMI_N[0], t); hemi.groundColor.copy(HEMI_D[1]).lerp(HEMI_N[1], t); hemi.intensity = HEMI_D[2] + (HEMI_N[2] - HEMI_D[2]) * t;
   sun.color.copy(SUN_D[0]).lerp(SUN_N[0], t); sun.intensity = SUN_D[1] + (SUN_N[1] - SUN_D[1]) * t;
-  lineMat.color.copy(LINE_DAY).lerp(LINE_NIGHT, t); lineMat.opacity = 0.52 - t * 0.24;
-  for (const m of instMats) m.color.setRGB(1, 1, 1).lerp(new THREE.Color('#4A5570'), t);
-  for (const pl of lampLights) pl.intensity = t * 24;
+  lineMat.color.copy(LINE_DAY).lerp(new THREE.Color('#7A8DB5'), t); lineMat.opacity = 0.48 - t * 0.26;
+  if (window._starMat) window._starMat.opacity = t * 0.85;
+  for (const m of instMats) m.color.setRGB(1, 1, 1).lerp(new THREE.Color('#5A647A'), t);
+  for (const pl of lampLights) pl.intensity = t * 32;
   const now = performance.now();
   for (const p of GATE_PLAQUES) if (now > p.litUntil) p.mat.emissiveIntensity = t * 0.45;
   updateAudioTheme(t);
