@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MY TOWN — Chittorgarh</title>
+<meta name="description" content="An interactive, hand-inked 3D miniature of Chittorgarh, Rajasthan — built with Three.js.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/controls/OrbitControls.js": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+    "three/addons/utils/BufferGeometryUtils.js": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js"
+  }
+}
+</script>
+<style>
+:root {
+  --paper: #F4F0E8;
+  --card: rgba(255, 253, 247, 0.90);
+  --card-solid: #FFFDF7;
+  --ink: #292929;
+  --fg: #292929;
+  --muted: rgba(41, 41, 41, 0.62);
+  --faint: rgba(41, 41, 41, 0.36);
+  --line: rgba(41, 41, 41, 0.14);
+  --line-strong: rgba(41, 41, 41, 0.72);
+  --terra: #D98B70;
+  --leaf: #8EAD83;
+  --sand: #E3CBA0;
+  --sky: #A9C8DA;
+  --road: #D9D5CE;
+  --fort: #C9B49A;
+  --shadow: 0 1px 0 rgba(41, 41, 41, 0.06), 0 18px 40px -18px rgba(60, 45, 30, 0.28);
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans: 'Inter Tight', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --pad: 28px;
+}
+
+body.night {
+  --paper: #172036;
+  --card: rgba(24, 33, 58, 0.88);
+  --card-solid: #18213A;
+  --fg: #EDE8DC;
+  --muted: rgba(237, 232, 220, 0.64);
+  --faint: rgba(237, 232, 220, 0.34);
+  --line: rgba(237, 232, 220, 0.16);
+  --line-strong: rgba(237, 232, 220, 0.7);
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--fg);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.9s var(--ease), color 0.9s var(--ease);
+}
+
+html.scrollpage, html.scrollpage body {
+  overflow-y: auto;
+  overflow-x: hidden;
+  height: auto;
+}
+
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; }
+
+#scene {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+  z-index: 1;
+}
+
+/* Paper grain + soft vignette */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(110, 90, 60, 0.16) 100%);
+  transition: opacity 0.9s var(--ease);
+}
+body.night::before {
+  background: radial-gradient(120% 90% at 50% 45%, transparent 50%, rgba(4, 8, 20, 0.58) 100%);
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.28;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  transition: opacity 0.9s var(--ease);
+}
+body.night::after { opacity: 0.14; mix-blend-mode: screen; }
+
+.mono {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ui {
+  position: fixed;
+  z-index: 10;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+}
+body.ready .ui { opacity: 1; transform: none; }
+
+/* Loader */
+#loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.6s var(--ease), visibility 0.6s;
+}
+#loader.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+#loader .box { text-align: center; padding: 24px; }
+#loader h2 { font-family: var(--serif); font-size: 38px; font-weight: 400; margin-bottom: 10px; }
+#loader .mono { color: var(--muted); }
+#err { margin-top: 12px; color: #b9382c; font-size: 13px; display: none; max-width: 420px; }
+
+/* Header */
+#hdr {
+  top: 0; left: 0; right: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px var(--pad);
+  pointer-events: none;
+}
+#hdr > * { pointer-events: auto; }
+.h-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.h-back {
+  display: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #FFFDF7;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+body.night .h-back { background: var(--card-solid); border: 1px solid var(--line); color: var(--fg); }
+body[data-route="landmark"] .h-back,
+body[data-route="about"] .h-back { display: inline-flex; align-items: center; gap: 6px; }
+
+.h-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  text-decoration: none;
+}
+.h-brand .serif { font-family: var(--serif); font-size: 30px; line-height: 1; }
+.h-brand .serif em { font-style: italic; }
+.h-brand .mono { color: var(--muted); }
+
+.h-right { display: flex; align-items: center; gap: 10px; }
+.h-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+}
+.h-link {
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background 0.25s, color 0.25s;
+}
+.h-link:hover { background: var(--line); }
+.h-link.on { background: var(--fg); color: var(--card-solid); }
+
+.seg {
+  position: relative;
+  display: inline-flex;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+}
+.seg .knob {
+  position: absolute;
+  top: 4px; bottom: 4px; left: 4px;
+  border-radius: 999px;
+  background: var(--fg);
+  transition: transform 0.35s var(--ease), width 0.35s var(--ease);
+}
+.seg button {
+  position: relative;
+  z-index: 1;
+  padding: 7px 12px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: color 0.3s;
+}
+.seg button[aria-pressed="true"] { color: var(--card-solid); }
+
+.icon-btn {
+  width: 38px; height: 38px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+}
+.icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Sub-header */
+.home-sub {
+  top: 66px;
+  left: var(--pad);
+  pointer-events: none;
+}
+.home-sub p { font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--muted); }
+.home-sub .clock { margin-top: 6px; color: var(--faint); }
+
+/* Hide city-only chrome on detail/about pages */
+body:not([data-route="home"]) .home-sub,
+body:not([data-route="home"]) .legend,
+body:not([data-route="home"]) .explore,
+body:not([data-route="home"]) .zoom,
+body:not([data-route="home"]) #pins {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Legend (bottom-left) */
+.legend {
+  bottom: 24px;
+  left: var(--pad);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  min-width: 184px;
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+}
+.legend > .mono { color: var(--faint); margin-bottom: 8px; }
+.legend button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 4px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  transition: background 0.2s, opacity 0.2s;
+}
+.legend button:hover { background: var(--line); }
+.legend button.dim { opacity: 0.4; }
+.legend button i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.legend button span { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+/* Zoom (bottom-right) */
+.zoom {
+  bottom: 24px;
+  right: var(--pad);
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+}
+.zoom button { width: 40px; height: 40px; font-size: 18px; line-height: 1; }
+.zoom button:hover { background: var(--line); }
+.zoom hr { border: 0; border-top: 1px solid var(--line); }
+
+/* Explore drawer + hint bar (bottom-center) */
+.explore {
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
+body.ready .explore { transform: translateX(-50%); }
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--card-solid);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow);
+}
+.cta .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--terra); }
+.cta .chev { transition: transform 0.3s; }
+.explore.open .cta .chev { transform: rotate(180deg); }
+
+.hint { color: var(--faint); text-align: center; white-space: nowrap; }
+
+.menu {
+  position: absolute;
+  bottom: 72px;
+  width: min(640px, calc(100vw - 28px));
+  background: var(--card-solid);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.explore.open .menu { opacity: 1; pointer-events: auto; transform: none; }
+.menu-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.menu-head h3 { font-family: var(--serif); font-size: 24px; font-weight: 400; }
+.menu-head .mono { color: var(--muted); }
+.menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.lm-item {
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  transition: border-color 0.2s, transform 0.2s;
+}
+.lm-item:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.lm-item .mono { color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.lm-item .mono i { width: 6px; height: 6px; border-radius: 50%; }
+.lm-item b { display: block; font-family: var(--serif); font-weight: 400; font-size: 17px; margin-top: 5px; line-height: 1.15; }
+
+/* 3D Landmark Pins */
+#pins { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
+.pin {
+  position: fixed;
+  top: 0; left: 0;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  transform: translate(-50%, -100%);
+  transition: opacity 0.25s, background 0.25s, border-color 0.25s;
+}
+.pin b {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  color: #FFFDF7;
+  font-size: 9.5px;
+}
+.pin.dim { opacity: 0.24; }
+.pin.on { background: var(--fg); color: var(--card-solid); }
+
+/* Preview Panel & Vehicle Info Card */
+#panel, #vcard {
+  position: fixed;
+  z-index: 20;
+  top: 86px;
+  right: var(--pad);
+  width: min(360px, calc(100vw - 32px));
+  background: var(--card-solid);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+}
+#panel.show, #vcard.show { opacity: 1; pointer-events: auto; transform: none; }
+.p-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
+.p-close { font-size: 20px; line-height: 1; padding: 4px 6px; opacity: 0.7; }
+.p-close:hover { opacity: 1; }
+.p-cat { display: flex; align-items: center; gap: 7px; margin-top: 12px; color: var(--muted); }
+.p-cat i { width: 7px; height: 7px; border-radius: 50%; }
+.p-title { font-family: var(--serif); font-size: 36px; font-weight: 400; line-height: 1.02; margin-top: 6px; }
+.p-sub { font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--muted); margin-top: 4px; }
+.p-desc { font-size: 13.5px; line-height: 1.55; color: var(--muted); margin-top: 12px; }
+.p-actions { display: flex; gap: 8px; margin-top: 16px; }
+.btn-ink {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 16px; border-radius: 999px;
+  background: var(--fg); color: var(--card-solid);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase;
+  text-decoration: none;
+}
+.btn-line {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 15px; border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase;
+  text-decoration: none;
+}
+.p-actions .btn-ink { flex: 1; }
+.p-nav { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.p-nav button { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--muted); }
+.p-nav button:hover { color: var(--fg); }
+
+.v-name { font-family: var(--serif); font-size: 28px; font-weight: 400; margin-top: 6px; }
+.v-speed { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; }
+.v-speed strong { font-family: var(--serif); font-size: 40px; font-weight: 400; line-height: 1; }
+.v-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.v-grid dt { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+.v-grid dd { margin-top: 2px; }
+.v-actions { display: flex; gap: 8px; margin-top: 16px; }
+.v-actions button { flex: 1; }
+.v-actions .on { background: var(--terra); color: #FFFDF7; border-color: var(--terra); }
+
+/* Detail Page (#detail) & About (#about) */
+#detail {
+  position: relative;
+  z-index: 15;
+  display: none;
+  pointer-events: none;
+}
+body[data-route="landmark"] #detail { display: block; }
+#detail .d-card, #detail .d-sec, #detail .d-foot { pointer-events: auto; }
+
+.d-hero {
+  min-height: 76vh;
+  display: flex;
+  align-items: flex-end;
+  padding: 120px var(--pad) 48px;
+}
+.d-hero-in {
+  max-width: 620px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 26px 28px;
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+.d-hero-in .mono { color: var(--muted); }
+.d-hero-in h1 { font-family: var(--serif); font-size: clamp(44px, 7vw, 76px); font-weight: 400; line-height: 0.98; margin-top: 8px; }
+.d-hero-in .tag { font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--muted); margin-top: 6px; }
+.d-hero-in p { font-size: 15px; line-height: 1.65; margin-top: 14px; color: var(--fg); }
+
+.d-wrap {
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding: 56px var(--pad) 88px;
+  pointer-events: auto;
+}
+.d-inner { max-width: 1040px; margin: 0 auto; }
+
+.d-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.d-card {
+  background: var(--card-solid);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px;
+}
+.d-card .mono { color: var(--terra); }
+.d-card h3 { font-family: var(--serif); font-size: 26px; font-weight: 400; margin-top: 6px; }
+.d-card p { font-size: 14px; line-height: 1.65; color: var(--muted); margin-top: 10px; }
+
+.d-sec { margin-top: 56px; }
+.d-sec-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 20px; }
+.d-sec-head h2 { font-family: var(--serif); font-size: 34px; font-weight: 400; }
+.d-sec-head .mono { color: var(--faint); }
+
+.tl { list-style: none; border-left: 1px solid var(--line-strong); padding-left: 20px; display: grid; gap: 16px; }
+.tl li { position: relative; }
+.tl li::before { content: ""; position: absolute; left: -24.5px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--terra); }
+.tl b { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; color: var(--fg); }
+.tl p { font-size: 14px; line-height: 1.6; color: var(--muted); margin-top: 3px; }
+
+.gal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.gi {
+  background: var(--card-solid);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.gi img { width: 100%; height: 190px; object-fit: cover; display: block; background: var(--line); }
+.gi figcaption { padding: 10px 12px; font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; }
+.gi figcaption small { color: var(--muted); }
+.gal-note { padding: 24px; border: 1px dashed var(--line-strong); border-radius: 14px; color: var(--muted); font-size: 13.5px; grid-column: 1 / -1; text-align: center; }
+
+.map-box {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card-solid);
+}
+.map-box iframe { width: 100%; height: 340px; border: 0; display: block; }
+.map-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+
+.src-list { list-style: none; display: grid; gap: 8px; }
+.src-list a { font-size: 13.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.src-list a:hover { color: var(--fg); }
+
+#about {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  overflow-y: auto;
+  background: var(--paper);
+  padding: 110px var(--pad) 80px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s var(--ease), visibility 0.4s;
+}
+#about.show { opacity: 1; visibility: visible; }
+#about .wrap { max-width: 780px; margin: 0 auto; }
+#about h2 { font-family: var(--serif); font-size: clamp(42px, 6vw, 72px); font-weight: 400; line-height: 0.96; margin-top: 8px; }
+#about h3 { font-family: var(--serif); font-size: 28px; font-weight: 400; margin-top: 32px; }
+#about p, #about li { font-size: 15px; line-height: 1.68; color: var(--muted); margin-top: 10px; }
+#about ul { padding-left: 18px; }
+#about code { font-family: var(--mono); font-size: 11.5px; background: var(--line); padding: 2px 6px; border-radius: 5px; }
+
+@media (max-width: 900px) {
+  :root { --pad: 16px; }
+  .h-brand .mono, .home-sub, .legend, .hint { display: none; }
+  .h-links { display: none; }
+  .seg button .lbl { display: none; }
+  .zoom { top: 74px; bottom: auto; right: var(--pad); }
+  .menu-grid { grid-template-columns: repeat(2, 1fr); }
+  #panel, #vcard {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .d-cards, .gal { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body data-route="home">
+<canvas id="scene" tabindex="0" aria-label="Interactive 3D miniature of Chittorgarh"></canvas>
+
+<div id="loader">
+  <div class="box">
+    <h2>MY <em>Town</em></h2>
+    <div class="mono">Drawing Chittorgarh…</div>
+    <div id="err"></div>
+  </div>
+</div>
+
+<header id="hdr" class="ui">
+  <div class="h-left">
+    <button class="h-back" id="hBack">← Back to City</button>
+    <a class="h-brand" href="#/"><span class="serif">MY <em>Town</em></span><span class="mono">/ Chittorgarh</span></a>
+  </div>
+  <div class="h-right">
+    <nav class="h-links" aria-label="Main">
+      <a href="#/" class="h-link" data-nav="home">Explore City</a>
+      <a href="#/about" class="h-link" data-nav="about">About</a>
+    </nav>
+    <div class="seg" role="group" aria-label="Theme">
+      <span class="knob" id="knob"></span>
+      <button id="btnDay" aria-pressed="true">☀ <span class="lbl">Day</span></button>
+      <button id="btnNight" aria-pressed="false">🌙 <span class="lbl">Night</span></button>
+    </div>
+    <button class="icon-btn" id="btnReset" title="Reset camera" aria-label="Reset camera">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="ui home-sub">
+  <p>A quiet hill-fort town, moving in real time.</p>
+  <div class="clock mono" id="clock">—</div>
+</div>
+
+<nav class="ui legend" aria-label="City legend">
+  <div class="mono">City Legend</div>
+  <button data-cat="heritage"><i style="background:#D98B70"></i>Heritage<span>04</span></button>
+  <button data-cat="religious"><i style="background:#E3CBA0"></i>Religious<span>01</span></button>
+  <button data-cat="civic"><i style="background:#C9B49A"></i>Civic<span>01</span></button>
+  <button data-cat="transport"><i style="background:#A9C8DA"></i>Transport<span>01</span></button>
+  <button data-cat="nature"><i style="background:#8EAD83"></i>Nature<span>01</span></button>
+</nav>
+
+<div class="ui explore" id="explore">
+  <div class="menu" id="menu" role="dialog" aria-label="Landmarks">
+    <div class="menu-head"><h3>Explore Chittorgarh</h3><span class="mono">8 landmarks</span></div>
+    <div class="menu-grid" id="menuGrid"></div>
+  </div>
+  <button class="cta" id="btnExplore" aria-expanded="false"><span class="dot"></span>EXPLORE <span class="chev">⌃</span></button>
+  <div class="hint mono">Drag · orbit &nbsp;/&nbsp; Scroll · zoom &nbsp;/&nbsp; WASD · move &nbsp;/&nbsp; Click · pins &amp; vehicles &nbsp;/&nbsp; F · follow</div>
+</div>
+
+<div class="ui zoom">
+  <button id="zIn" aria-label="Zoom in">+</button>
+  <hr>
+  <button id="zOut" aria-label="Zoom out">−</button>
+</div>
+
+<div id="pins"></div>
+
+<aside id="panel" aria-live="polite">
+  <div class="p-top"><span class="mono" id="pIdx">01 / 08</span><button class="p-close" id="pClose" aria-label="Close">×</button></div>
+  <div class="p-cat mono" id="pCat"><i></i><span></span></div>
+  <h2 class="p-title" id="pTitle">—</h2>
+  <div class="p-sub" id="pSub"></div>
+  <p class="p-desc" id="pDesc"></p>
+  <div class="p-actions">
+    <button class="btn-ink" id="pOpen">Open Landmark Page →</button>
+  </div>
+  <div class="p-nav">
+    <button id="pPrev">← Prev</button>
+    <button id="pNext">Next →</button>
+  </div>
+</aside>
+
+<aside id="vcard" aria-live="polite">
+  <div class="p-top"><span class="mono" id="vKind">Vehicle</span><button class="p-close" id="vClose" aria-label="Close">×</button></div>
+  <h3 class="v-name" id="vName">—</h3>
+  <div class="v-speed"><strong id="vSpeed">0</strong><span class="mono">km/h</span></div>
+  <dl class="v-grid">
+    <div><dt>Type</dt><dd id="vType">—</dd></div>
+    <div><dt>Status</dt><dd id="vStatus">Moving</dd></div>
+  </dl>
+  <div class="v-actions">
+    <button class="btn-line" id="vFollow">Follow (F)</button>
+    <button class="btn-ink" id="vNext">Next →</button>
+  </div>
+</aside>
+
+<main id="detail" aria-live="polite"></main>
+
+<section id="about" aria-label="About">
+  <div class="wrap">
+    <div class="mono" style="color:var(--faint)">About this miniature</div>
+    <h2>MY Town<br><em>Chittorgarh</em></h2>
+    <p>An illustrated 3D miniature of Chittorgarh in southern Rajasthan — its hilltop fort, towers, reservoirs, market town, and railway junction rendered in a hand-inked editorial style.</p>
+    <h3>Controls</h3>
+    <ul>
+      <li><strong>Drag</strong> to orbit, <strong>scroll or pinch</strong> to zoom, and <strong>WASD</strong> or arrow keys to pan across the island.</li>
+      <li><strong>Click a numbered pin (1–8)</strong> to fly to a landmark and open its preview card, or open its full detail page.</li>
+      <li><strong>Click any moving vehicle</strong> to inspect its speed in km/h and press <strong>F</strong> (or click Follow) to track it.</li>
+      <li>Use the <strong>Day / Night</strong> switch in the header to transition lighting.</li>
+    </ul>
+    <h3>Routes</h3>
+    <ul>
+      <li><code>#/</code> — City overview</li>
+      <li><code>#/landmark/&lt;slug&gt;</code> — Dedicated landmark page with 3D model, history, timeline, Wikimedia Commons photos, and OpenStreetMap location</li>
+      <li><code>#/about</code> — This page</li>
+    </ul>
+    <p style="margin-top:28px"><button class="btn-ink" id="aboutClose">← Back to City</button></p>
+  </div>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const IS_MOBILE = matchMedia('(max-width: 900px)').matches || /Mobi|Android/i.test(navigator.userAgent);
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const DPR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2);
+renderer.setPixelRatio(DPR);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+
+const scene = new THREE.Scene();
+const PAPER = new THREE.Color('#F4F0E8');
+const NAVY = new THREE.Color('#172036');
+scene.background = PAPER.clone();
+scene.fog = new THREE.Fog(PAPER.clone(), 210, 520);
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 2200);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.rotateSpeed = 0.6;
+controls.zoomSpeed = 0.9;
+controls.panSpeed = 0.8;
+controls.screenSpacePanning = false;
+controls.minPolarAngle = 0.34;
+controls.maxPolarAngle = 1.22;
+controls.minDistance = 24;
+controls.maxDistance = 420;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0xE3CBA0, 1.85);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xFFF2DD, 2.35);
+sun.position.set(-65, 115, 80);
+sun.target.position.set(0, 0, 0);
+sun.castShadow = true;
+const SH = IS_MOBILE ? 1024 : 2048;
+sun.shadow.mapSize.set(SH, SH);
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 20, far: 300 });
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.04;
+scene.add(sun, sun.target);
+
+/* ---------------- Palette, Toon Ramp & Ink Shaders ---------------- */
+const uNight = { value: 0 };
+const uTime = { value: 0 };
+const uHatch = { value: 5 * DPR };
+
+const PALETTE = {
+  paper: ['#F4F0E8', '#1C2640'],
+  card: ['#FFFDF7', '#354363'],
+  sand: ['#E3CBA0', '#4A4352'],
+  fort: ['#C9B49A', '#433D4F'],
+  fortDark: ['#B0997F', '#322E3F'],
+  terra: ['#D98B70', '#5D445E'],
+  green: ['#8EAD83', '#2D4949'],
+  greenDark: ['#73946B', '#22383A'],
+  road: ['#D9D5CE', '#262F4A'],
+  sidewalk: ['#EAE4D7', '#2E3854'],
+  ground: ['#EFE8DA', '#27314C'],
+  soil: ['#D8B499', '#383146'],
+  rock: ['#C7B4A0', '#27293D'],
+  water: ['#A9C8DA', '#274368'],
+  ink: ['#292929', '#111829'],
+  lamp: ['#EEE6D2', '#FFC870', '#FFC870'],
+  glass: ['#A9C8DA', '#314D72', '#4E4124'],
+  yellow: ['#E7C96D', '#6C5D44'],
+  white: ['#FFFDF7', '#4D5B7B'],
+  rail: ['#8D8E90', '#4A5370'],
+  wood: ['#B28B6B', '#3E3349']
+};
+
+const toRGB = (hex) => {
+  const c = new THREE.Color(hex);
+  return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)];
+};
+const COL = {};
+for (const k in PALETTE) {
+  const [d, n, g] = PALETTE[k];
+  COL[k] = { d: toRGB(d), n: toRGB(n), g: g ? toRGB(g) : [0, 0, 0] };
+}
+
+const ramp = (() => {
+  const tex = new THREE.DataTexture(new Uint8Array([145, 195, 235, 255]), 4, 1, THREE.RedFormat);
+  tex.minFilter = tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+})();
+
+const HATCH_GLSL = `
+  float _lum = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
+  float _base = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) + 0.002;
+  float _shade = _lum / _base;
+  float _diag = abs(fract((gl_FragCoord.x - gl_FragCoord.y) / uHatch) - 0.5);
+  float _line = 1.0 - smoothstep(0.08, 0.18, _diag);
+  float _amt = (1.0 - smoothstep(0.60, 0.85, _shade)) * (1.0 - uNight * 0.72);
+  outgoingLight *= 1.0 - _line * _amt * 0.16;
+  #include <opaque_fragment>`;
+
+function patchInk(mat) {
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.uNight = uNight;
+    s.uniforms.uHatch = uHatch;
+    s.vertexShader = 'attribute vec3 colorNight;\nattribute vec3 glow;\nuniform float uNight;\nvarying vec3 vGlow;\n' +
+      s.vertexShader.replace(
+        '#include <color_vertex>',
+        THREE.ShaderChunk.color_vertex.replace('vColor *= color;', 'vColor *= mix(color, colorNight, uNight);') + '\nvGlow = glow * uNight;'
+      );
+    s.fragmentShader = 'varying vec3 vGlow;\nuniform float uNight;\nuniform float uHatch;\n' +
+      s.fragmentShader
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;')
+        .replace('#include <opaque_fragment>', HATCH_GLSL);
+  };
+  mat.customProgramCacheKey = () => 'chittor-ink';
+  return mat;
+}
+
+const inkMat = patchInk(new THREE.MeshToonMaterial({
+  vertexColors: true,
+  gradientMap: ramp,
+  polygonOffset: true,
+  polygonOffsetFactor: 1,
+  polygonOffsetUnits: 1
+}));
+
+const LINE_DAY = new THREE.Color('#292929');
+const LINE_NIGHT = new THREE.Color('#A9BEE6');
+const HILITE = new THREE.Color('#D98B70');
+const lineMat = new THREE.LineBasicMaterial({ color: LINE_DAY.clone(), transparent: true, opacity: 0.78 });
+
+const instMats = [];
+function makeInstMat() {
+  const m = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: ramp });
+  instMats.push(m);
+  return m;
+}
+
+/* ---------------- Deterministic RNG & Geometry Builder ---------------- */
+let seed = 4219;
+function rnd() {
+  seed |= 0;
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const R = (a, b) => a + (b - a) * rnd();
+const RI = (a, b) => Math.floor(a + (b - a + 1) * rnd());
+const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+const TAU = Math.PI * 2;
+const HP = Math.PI / 2;
+
+const GEO = { box: new THREE.BoxGeometry(1, 1, 1) };
+const cylCache = {};
+const cyl = (seg = 10) => cylCache[seg] || (cylCache[seg] = new THREE.CylinderGeometry(0.5, 0.5, 1, seg));
+const coneCache = {};
+const cone = (seg = 8) => coneCache[seg] || (coneCache[seg] = new THREE.ConeGeometry(0.5, 1, seg));
+
+const _obj = new THREE.Object3D();
+function mat4(x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, rx = 0, rz = 0) {
+  _obj.position.set(x, y, z);
+  _obj.rotation.set(rx, ry, rz);
+  _obj.scale.set(sx, sy, sz);
+  _obj.updateMatrix();
+  return _obj.matrix.clone();
+}
+
+function colorize(geo, key) {
+  const c = COL[key] || COL.card;
+  const n = geo.attributes.position.count;
+  const fill = (rgb) => {
+    const a = new Uint8Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      a[i * 3] = rgb[0];
+      a[i * 3 + 1] = rgb[1];
+      a[i * 3 + 2] = rgb[2];
+    }
+    return new THREE.BufferAttribute(a, 3, true);
+  };
+  geo.setAttribute('color', fill(c.d));
+  geo.setAttribute('colorNight', fill(c.n));
+  geo.setAttribute('glow', fill(c.g));
+  return geo;
+}
+
+const prepCache = new Map();
+function prepGeo(geo, key, cache = true) {
+  const id = geo.uuid + '|' + key;
+  if (cache && prepCache.has(id)) return prepCache.get(id);
+  const g = colorize(geo.index ? geo.toNonIndexed() : geo.clone(), key);
+  if (cache) prepCache.set(id, g);
+  return g;
+}
+
+const edgeCache = new Map();
+function edgesOf(geo, th = 28) {
+  const id = geo.uuid + '|' + th;
+  if (!edgeCache.has(id)) edgeCache.set(id, new THREE.EdgesGeometry(geo, th));
+  return edgeCache.get(id);
+}
+
+function sketchLines(list, mat) {
+  let count = 0;
+  for (const e of list) count += e.attributes.position.count;
+  const out = new Float32Array(count * 3);
+  let o = 0;
+  const j = 0.011;
+  for (const e of list) {
+    const a = e.attributes.position.array;
+    for (let i = 0; i < a.length; i += 6) {
+      out[o++] = a[i] + R(-j, j);
+      out[o++] = a[i + 1] + R(-j, j);
+      out[o++] = a[i + 2] + R(-j, j);
+      out[o++] = a[i + 3] + R(-j, j);
+      out[o++] = a[i + 4] + R(-j, j);
+      out[o++] = a[i + 5] + R(-j, j);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(out, 3));
+  g.computeBoundingSphere();
+  return new THREE.LineSegments(g, mat);
+}
+
+class Builder {
+  constructor() {
+    this.cast = [];
+    this.flat = [];
+    this.edges = [];
+    this.stack = [new THREE.Matrix4()];
+  }
+  get M() { return this.stack[this.stack.length - 1]; }
+  push(x = 0, y = 0, z = 0, ry = 0) {
+    this.stack.push(this.M.clone().multiply(mat4(x, y, z, 1, 1, 1, ry)));
+    return this;
+  }
+  pop() { this.stack.pop(); return this; }
+  add(geo, local, col, o = {}) {
+    const m = this.M.clone().multiply(local);
+    const g = prepGeo(geo, col, o.cache !== false).clone();
+    g.applyMatrix4(m);
+    (o.flat ? this.flat : this.cast).push(g);
+    if (o.edges !== false) {
+      const e = edgesOf(geo, o.th || 28).clone();
+      e.applyMatrix4(m);
+      this.edges.push(e);
+    }
+  }
+  box(x, y, z, w, h, d, col, o = {}) {
+    this.add(GEO.box, mat4(x, y + h / 2, z, w, h, d, o.ry || 0, o.rx || 0, o.rz || 0), col, o);
+  }
+  cyl(x, y, z, r, h, col, o = {}) {
+    this.add(cyl(o.seg || 10), mat4(x, y + h / 2, z, r * 2, h, r * 2, o.ry || 0), col, o);
+  }
+  cone(x, y, z, r, h, col, o = {}) {
+    this.add(cone(o.seg || 8), mat4(x, y + h / 2, z, r * 2, h, r * 2, o.ry || 0), col, o);
+  }
+  raw(geo, col, o = {}) {
+    this.add(geo, new THREE.Matrix4(), col, { cache: false, ...o });
+  }
+  build(parent, lm = lineMat) {
+    const res = {};
+    if (this.cast.length) {
+      const m = new THREE.Mesh(mergeGeometries(this.cast, false), inkMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      res.mesh = m;
+    }
+    if (this.flat.length) {
+      const m = new THREE.Mesh(mergeGeometries(this.flat, false), inkMat);
+      m.receiveShadow = true;
+      parent.add(m);
+      res.flat = m;
+    }
+    if (this.edges.length) {
+      res.lines = sketchLines(this.edges, lm);
+      parent.add(res.lines);
+    }
+    this.cast = [];
+    this.flat = [];
+    this.edges = [];
+    return res;
+  }
+}
+
+/* ---------------- Shape & Path Helpers ---------------- */
+function slab(pts, y, depth) {
+  const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 8 });
+  g.rotateX(-HP);
+  g.translate(0, y, 0);
+  return g;
+}
+
+function rectPts(x0, x1, z0, z1, r = 1.2) {
+  return [
+    [x0 + r, z0], [x1 - r, z0], [x1, z0 + r], [x1, z1 - r],
+    [x1 - r, z1], [x0 + r, z1], [x0, z1 - r], [x0, z0 + r]
+  ];
+}
+
+class Path {
+  constructor(pts, closed = true) {
+    this.pts = pts;
+    this.closed = closed;
+    this.cum = [0];
+    const n = closed ? pts.length : pts.length - 1;
+    let total = 0;
+    for (let i = 0; i < n; i++) {
+      total += pts[i].distanceTo(pts[(i + 1) % pts.length]);
+      this.cum.push(total);
+    }
+    this.len = total;
+  }
+  sample(s, pos, tan) {
+    const n = this.pts.length;
+    s = this.closed ? ((s % this.len) + this.len) % this.len : Math.max(0, Math.min(this.len, s));
+    let lo = 0, hi = this.cum.length - 2;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (this.cum[mid] <= s) lo = mid;
+      else hi = mid - 1;
+    }
+    const a = this.pts[lo];
+    const b = this.pts[(lo + 1) % n];
+    const segLen = this.cum[lo + 1] - this.cum[lo];
+    const t = segLen > 1e-6 ? (s - this.cum[lo]) / segLen : 0;
+    pos.lerpVectors(a, b, t);
+    if (tan) tan.subVectors(b, a).normalize();
+  }
+}
+
+/* ---------------- Landmark Data (8 Landmarks) ---------------- */
+const CATS = {
+  heritage: { c: '#D98B70', n: 'Heritage' },
+  religious: { c: '#E3CBA0', n: 'Religious' },
+  civic: { c: '#C9B49A', n: 'Civic' },
+  transport: { c: '#A9C8DA', n: 'Transport' },
+  nature: { c: '#8EAD83', n: 'Nature' }
+};
+
+const LANDMARKS = [
+  {
+    id: 'chittorgarh-fort', name: 'Chittorgarh Fort', cat: 'heritage',
+    c: [-20, 0], yPin: 11.5, r: 72,
+    sub: 'Hilltop citadel of Mewar',
+    desc: 'A vast sandstone fort rising on an elongated plateau above the town, entered through stepped stone gateways.',
+    tagline: 'A sandstone plateau fortified above the plains of Mewar',
+    intro: 'Chittorgarh Fort crowns a long rocky hill overlooking the modern town and the Berach-Gambhiri river valley. Its stepped ramparts, seven gateways, palaces, and reservoirs form one of the largest hill forts in India.',
+    coord: [24.8879, 74.6451],
+    wiki: ['Chittor_Fort'],
+    about: {
+      history: 'Historically associated with the Guhila and Sisodia rulers of Mewar, the fort withstood major sieges in 1303, 1535, and 1567–68 before the capital moved to Udaipur.',
+      architecture: 'Built from local sandstone and masonry, the plateau is ringed by thick curtain walls, semicircular bastions, and a winding uphill approach guarded by seven gates.',
+      why: 'Designated a UNESCO World Heritage site under the Hill Forts of Rajasthan, it preserves centuries of Rajput military, palace, and temple architecture in one landscape.'
+    },
+    timeline: [
+      ['c. 7th–8th century', 'Early fortifications on the hill are attributed to the Mori rulers before passing to Bappa Rawal of Mewar.'],
+      ['1303', 'Alauddin Khalji besieges and captures the fort; it is later recovered by Rana Hammir Singh.'],
+      ['15th century', 'Rana Kumbha expands the fort walls, gateways, palaces, and monuments.'],
+      ['1535', 'Bahadur Shah of Gujarat besieges the fort during a period of intense regional conflict.'],
+      ['1567–1568', 'Akbar lays siege to Chittorgarh, after which Mewar shifts its principal capital to Udaipur.'],
+      ['2013', 'Inscribed on the UNESCO World Heritage List as part of the Hill Forts of Rajasthan.']
+    ],
+    sources: [
+      ['Wikipedia — Chittor Fort', 'https://en.wikipedia.org/wiki/Chittor_Fort'],
+      ['UNESCO — Hill Forts of Rajasthan', 'https://whc.unesco.org/en/list/247/']
+    ]
+  },
+  {
+    id: 'vijay-stambh', name: 'Vijay Stambh', cat: 'heritage',
+    c: [-17, -2], yPin: 18.5, r: 42,
+    sub: 'Nine-storey Victory Tower',
+    desc: 'A slender, nine-tiered sandstone tower inside the fort, rising well above the surrounding battlements.',
+    tagline: 'Nine storeys of carved sandstone rising above the fort',
+    intro: 'Standing near the centre of Chittorgarh Fort, Vijay Stambh is a tall vertical landmark visible from miles across the plains. Its nine storeys taper gently upward with projecting balconies and carved surfaces.',
+    coord: [24.8878, 74.6451],
+    wiki: ['Vijaya_Stambha'],
+    about: {
+      history: 'Commissioned by Maharana Kumbha in the mid-15th century to commemorate his victory over the combined armies of Malwa and Gujarat led by Mahmud Khalji.',
+      architecture: 'Rising roughly 37 metres in nine storeys, the tower rests on a square plinth and features narrow internal stairs, balustraded openings, and dense sculptural panels.',
+      why: 'It remains the defining silhouette of Chittorgarh and one of the best-preserved medieval victory towers in northern India.'
+    },
+    timeline: [
+      ['1440', 'Maharana Kumbha defeats the forces of Mahmud Khalji of Malwa.'],
+      ['1448', 'Construction of the nine-storey tower is completed inside the fort.'],
+      ['19th century', 'Later repairs restore the uppermost storey after lightning damage.'],
+      ['Modern era', 'The tower serves as a protected monument under the Archaeological Survey of India.']
+    ],
+    sources: [
+      ['Wikipedia — Vijaya Stambha', 'https://en.wikipedia.org/wiki/Vijaya_Stambha']
+    ]
+  },
+  {
+    id: 'kirti-stambh', name: 'Kirti Stambh', cat: 'religious',
+    c: [-19, -15], yPin: 14.5, r: 40,
+    sub: 'Jain Tower of Fame',
+    desc: 'An older, compact sandstone tower on the northern side of the fort dedicated to Adinatha.',
+    tagline: 'A 12th-century Jain monument on the fort’s northern ridge',
+    intro: 'Located toward the northern half of the fort plateau, Kirti Stambh is smaller and older than Vijay Stambh. Its carved sandstone tiers honour the first Jain Tirthankara, Adinatha.',
+    coord: [24.8926, 74.6485],
+    wiki: ['Kirti_Stambha'],
+    about: {
+      history: 'Built in the 12th century by a Jain merchant, Jeeja Bhagerwala, during the reign of Rawal Kumar Singh, predating Vijay Stambh by more than two centuries.',
+      architecture: 'A seven-storey Solanki-style structure standing around 22 metres tall, decorated with figures of Tirthankaras and culminating in an open pillared pavilion.',
+      why: 'It highlights the long-standing presence and patronage of the Jain community within the fort of Chittorgarh.'
+    },
+    timeline: [
+      ['12th century', 'Erected by Jeeja Bhagerwala in honour of Rishabhanatha (Adinatha).'],
+      ['14th–15th century', 'Survives successive sieges alongside the adjacent Jain temple complex.'],
+      ['Present day', 'Preserved as a protected heritage monument within the fort complex.']
+    ],
+    sources: [
+      ['Wikipedia — Kirti Stambha', 'https://en.wikipedia.org/wiki/Kirti_Stambha']
+    ]
+  },
+  {
+    id: 'rana-kumbha-palace', name: 'Rana Kumbha Palace', cat: 'heritage',
+    c: [-24, -7], yPin: 11.0, r: 46,
+    sub: 'Royal courtyard residence',
+    desc: 'A sprawling, low-slung palace complex inside the fort with an open courtyard and pillared halls.',
+    tagline: 'Ruined stone halls and courtyards from Mewar’s 15th-century court',
+    intro: 'Rana Kumbha Palace occupies a broad footprint inside the fort’s western sector. Its low, horizontal stone walls, arched balconies, and open courtyards contrast with the verticality of nearby towers.',
+    coord: [24.8902, 74.6458],
+    wiki: ['Rana_Kumbha_Palace', 'Chittor_Fort'],
+    about: {
+      history: 'Originally built earlier and substantially enlarged by Maharana Kumbha in the 15th century, the complex is linked in tradition to figures such as Meera Bai and Maharana Udai Singh.',
+      architecture: 'Constructed from plastered stone masonry around interconnected courtyards, featuring vaulted stables, audience halls, and projecting jharokha balconies.',
+      why: 'It illustrates how royal residential architecture in Mewar evolved before the later lake palaces of Udaipur.'
+    },
+    timeline: [
+      ['14th–15th century', 'Expanded by Maharana Kumbha into a major royal residence inside the fort.'],
+      ['16th century', 'Associated with the early life of Udai Singh and the poet-saint Meera Bai.'],
+      ['1568', 'Falls into ruinous disuse after the Mughal siege and relocation of the capital.'],
+      ['Modern era', 'Conserved as open-air ruins by the Archaeological Survey of India.']
+    ],
+    sources: [
+      ['Wikipedia — Chittor Fort', 'https://en.wikipedia.org/wiki/Chittor_Fort']
+    ]
+  },
+  {
+    id: 'padmini-palace', name: 'Padmini Palace', cat: 'heritage',
+    c: [-24, 15], yPin: 10.5, r: 44,
+    sub: 'Waterfront palace pavilion',
+    desc: 'A white-plastered courtyard palace beside a lotus pool on the southern side of the fort.',
+    tagline: 'A serene lakeside pavilion on the fort’s southern plateau',
+    intro: 'Set at the edge of a shallow reservoir on the southern side of Chittorgarh Fort, Padmini Palace is known for its pale plastered walls and water-facing pavilion.',
+    coord: [24.8825, 74.6450],
+    wiki: ['Padmini_Palace', 'Chittor_Fort'],
+    about: {
+      history: 'Associated in Mewar tradition with Queen Padmini and the 1303 siege, the surviving structure reflects later 19th-century restoration on an older lakeside site.',
+      architecture: 'A rectangular courtyard palace paired with a three-storeyed pavilion rising beside the water tank, designed to catch cool breezes across the pool.',
+      why: 'It demonstrates the pairing of Rajput residential pavilions with managed water bodies.'
+    },
+    timeline: [
+      ['1303', 'Events of the first siege enter Mewar oral and literary tradition around this site.'],
+      ['19th century', 'Major restoration work shapes the white-plastered pavilion seen today.'],
+      ['Present day', 'One of the most visited stops along the fort’s southern circuit.']
+    ],
+    sources: [
+      ['Wikipedia — Chittor Fort', 'https://en.wikipedia.org/wiki/Chittor_Fort']
+    ]
+  },
+  {
+    id: 'gaumukh-reservoir', name: 'Gaumukh Reservoir', cat: 'nature',
+    c: [-9, 10], yPin: 8.5, r: 44,
+    sub: 'Stepped sacred tank',
+    desc: 'A deep, stepped stone tank fed by a rock spring near the fort’s edge, framed by ghats.',
+    tagline: 'A spring-fed stone tank at the edge of the fort cliff',
+    intro: 'Gaumukh Reservoir is one of the many engineered water bodies that enabled Chittorgarh Fort to sustain thousands of residents. Terraced stone steps descend to calm green-blue water.',
+    coord: [24.8866, 74.6442],
+    wiki: ['Chittor_Fort'],
+    about: {
+      history: 'Used for centuries by fort residents and pilgrims, the reservoir takes its name from a carved cow-mouth spout through which natural spring water flows into the tank.',
+      architecture: 'A stepped rectangular-to-rounded masonry kund lined with stone ghats, retaining walls, and small shrines along the upper rim.',
+      why: 'It is a vital example of traditional rainwater and spring harvesting on an elevated arid plateau.'
+    },
+    timeline: [
+      ['Medieval period', 'Excavated and lined with stone steps to store perennial spring water on the plateau.'],
+      ['15th century', 'Integrated into the fort’s network of over 80 water bodies.'],
+      ['Present day', 'Remains an active sacred tank visited by pilgrims and travellers.']
+    ],
+    sources: [
+      ['Wikipedia — Chittor Fort', 'https://en.wikipedia.org/wiki/Chittor_Fort']
+    ]
+  },
+  {
+    id: 'clock-tower-market', name: 'Town Market & Clock Tower', cat: 'civic',
+    c: [14, 4], yPin: 9.5, r: 46,
+    sub: 'Old bazaar and civic square',
+    desc: 'A bustling grid of town houses, market awnings, and a central stone clock tower below the fort.',
+    tagline: 'Daily commerce and a central clock tower in the lower town',
+    intro: 'Below the western hill, modern Chittorgarh spreads across an active grid of bazaar streets and low-rise houses. Near its centre stands a neighbourhood clock tower marking the rhythm of the market.',
+    coord: [24.8887, 74.6269],
+    wiki: ['Chittorgarh'],
+    about: {
+      history: 'As settlement expanded off the hill fort into the plains below, commercial streets and civic squares grew around key crossroads linking the fort approach to the railway.',
+      architecture: 'Two- and three-storeyed plastered shophouses with flat roofs, shaded awnings, and a slender four-faced civic tower at the square.',
+      why: 'It anchors the living town beneath the historic plateau, connecting heritage tourism with everyday Rajasthani market life.'
+    },
+    timeline: [
+      ['19th–20th century', 'Lower town grows steadily along the plains west and east of the river.'],
+      ['Mid-20th century', 'Civic infrastructure, market lanes, and public squares formalize the town grid.'],
+      ['Present day', 'Serves as the commercial hub for residents and visitors to the fort.']
+    ],
+    sources: [
+      ['Wikipedia — Chittorgarh', 'https://en.wikipedia.org/wiki/Chittorgarh']
+    ]
+  },
+  {
+    id: 'railway-station', name: 'Chittorgarh Railway Station', cat: 'transport',
+    c: [42, 0], yPin: 8.5, r: 52,
+    sub: 'Western Railway junction',
+    desc: 'An important rail junction on the eastern edge of town with covered platforms and twin tracks.',
+    tagline: 'A major broad-gauge junction linking Mewar to Ajmer, Kota, and Udaipur',
+    intro: 'Chittorgarh Junction sits on the eastern side of the town, connecting southern Rajasthan with Ajmer, Kota, Ratlam, and Udaipur. Trains arrive along twin tracks beside a long shaded platform.',
+    coord: [24.8797, 74.6184],
+    wiki: ['Chittorgarh_Junction_railway_station'],
+    about: {
+      history: 'Opened in the late 19th century as part of the Rajputana-Malwa railway network, the station transformed Chittorgarh into an accessible regional rail hub.',
+      architecture: 'A long platform canopy, ochre-and-cream station facade, foot over-bridge, and parallel broad-gauge tracks.',
+      why: 'It remains the primary rail gateway for travellers arriving to visit Chittorgarh Fort.'
+    },
+    timeline: [
+      ['Late 19th century', 'Metre-gauge rail lines reach Chittorgarh, linking it with Ajmer and Nimach.'],
+      ['Late 20th–21st century', 'Gauge conversion to broad gauge integrates the junction into major trunk routes.'],
+      ['Present day', 'Handles express and passenger trains across Rajasthan and Madhya Pradesh.']
+    ],
+    sources: [
+      ['Wikipedia — Chittorgarh Junction railway station', 'https://en.wikipedia.org/wiki/Chittorgarh_Junction_railway_station']
+    ]
+  }
+];
+
+const LM = {};
+LANDMARKS.forEach((l, i) => {
+  l.i = i;
+  l.center = new THREE.Vector3(l.c[0], 1.5, l.c[1]);
+  l.b = new Builder();
+  LM[l.id] = l;
+});
+
+/* ---------------- Scene Hierarchy & City Construction ---------------- */
+const G = {
+  Base: new THREE.Group(),
+  Roads: new THREE.Group(),
+  Town: new THREE.Group(),
+  Landmarks: new THREE.Group(),
+  Trees: new THREE.Group(),
+  Vehicles: new THREE.Group(),
+  People: new THREE.Group(),
+  Rail: new THREE.Group(),
+  Env: new THREE.Group()
+};
+Object.values(G).forEach(g => scene.add(g));
+
+const B_BASE = new Builder();
+const B_TOWN = new Builder();
+const TREES = [];
+const LAMPS = [];
+const LIGHTS = [
+  { x: 4, z: -22 },
+  { x: 4, z: 4 },
+  { x: 24, z: 4 }
+];
+const PICK = [];
+let waterMat, lakeMesh, riverMesh, trainCars = [], trainPath;
+
+function buildIsland() {
+  // Irregular rounded floating island slab
+  const pts = rectPts(-54, 54, -42, 42, 10).map(([x, z]) => {
+    const a = Math.atan2(z, x);
+    const k = 0.8 * Math.sin(a * 6 + 0.5) + 0.4 * Math.cos(a * 11);
+    const l = Math.hypot(x, z) || 1;
+    return [x + (x / l) * k, z + (z / l) * k];
+  });
+  B_BASE.raw(slab(pts, -1.4, 1.4), 'ground', { flat: true, th: 40 });
+  B_BASE.raw(slab(pts.map(([x, z]) => [x * 0.98, z * 0.98]), -3.8, 2.4), 'soil', { th: 40 });
+
+  // Rocky underside
+  const rock = new THREE.CylinderGeometry(1, 0.2, 1, 20, 4).toNonIndexed();
+  const p = rock.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    if (p.getY(i) < 0.48) {
+      p.setXYZ(i, p.getX(i) + R(-0.06, 0.06), p.getY(i) + R(-0.08, 0.08), p.getZ(i) + R(-0.06, 0.06));
+    }
+  }
+  rock.computeVertexNormals();
+  B_BASE.add(rock, mat4(0, -14.5, 0, 52, 21, 40), 'rock', { cache: false, th: 20 });
+
+  // Raised hill plateau in center-west for Chittorgarh Fort
+  const hillPts = rectPts(-35, -7, -26, 24, 5);
+  B_BASE.raw(slab(hillPts, 0, 4.2), 'fortDark', { th: 35 });
+  B_BASE.raw(slab(rectPts(-33, -9, -24, 22, 4), 4.2, 0.6), 'fort', { flat: true, th: 35 });
+
+  // East river channel (cut strip) + bridge
+  B_BASE.box(32, 0.02, 0, 4.4, 0.08, 76, 'water', { flat: true, edges: false });
+}
+
+function buildRoads() {
+  const roads = [
+    [4, 0, 4.2, 74],   // North-South Avenue (x=4)
+    [24, 0, 4.2, 74],  // East-West connector NS (x=24)
+    [14, -22, 46, 4.2], // North Road (z=-22)
+    [14, 4, 54, 4.2],   // Central Market Road (z=4)
+    [14, 24, 46, 4.2]   // South Road (z=24)
+  ];
+  for (const [x, z, w, d] of roads) {
+    B_BASE.box(x, 0.04, z, w, 0.06, d, 'road', { flat: true, edges: false });
+  }
+  // Bridge over river at z=4 and z=-22 and z=24
+  for (const bz of [-22, 4, 24]) {
+    B_BASE.box(32, 0.14, bz, 5.4, 0.24, 4.8, 'fort', { th: 30 });
+    B_BASE.box(32, 0.38, bz - 2.3, 5.4, 0.35, 0.25, 'fortDark');
+    B_BASE.box(32, 0.38, bz + 2.3, 5.4, 0.35, 0.25, 'fortDark');
+  }
+
+  // Sidewalk blocks in town
+  for (const [x, z, w, d] of [[14, -9, 15, 20], [14, 14, 15, 14]]) {
+    B_BASE.box(x, 0.04, z, w, 0.16, d, 'sidewalk', { flat: true, th: 30 });
+  }
+
+  // Street lamps along main town roads
+  for (let z = -28; z <= 28; z += 11) {
+    LAMPS.push({ x: 6.4, z, y: 0.1 });
+    LAMPS.push({ x: 21.6, z, y: 0.1 });
+  }
+}
+
+function buildFortAndLandmarks() {
+  const FY = 4.8; // Fort plateau height
+
+  // 1. Chittorgarh Fort (walls, bastions, main gate)
+  const cf = LM['chittorgarh-fort'].b;
+  const wallSegs = [
+    [-21, -23.5, 24, 1.3],
+    [-21, 21.5, 24, 1.3],
+    [-32.5, -1, 1.3, 44],
+    [-9.5, -12, 1.3, 22],
+    [-9.5, 16, 1.3, 12]
+  ];
+  for (const [x, z, w, d] of wallSegs) {
+    cf.box(x, FY, z, w, 3.0, d, 'fort');
+    cf.box(x, FY + 3.0, z, w + 0.15, 0.45, d + 0.15, 'fortDark');
+  }
+  // Corner bastions
+  for (const [bx, bz] of [[-32.5, -23.5], [-9.5, -23.5], [-32.5, 21.5], [-9.5, 21.5], [-9.5, -1.5]]) {
+    cf.cyl(bx, FY, bz, 1.5, 3.8, 'fort', { seg: 10 });
+    cf.cyl(bx, FY + 3.8, bz, 1.65, 0.45, 'sand', { seg: 10 });
+  }
+  // Main Gateway (Ram Pol style on east wall facing town)
+  cf.box(-7.5, 2.2, 2, 3.6, 5.4, 5.2, 'sand');
+  cf.box(-7.5, 7.6, 2, 4.0, 0.6, 5.6, 'terra');
+  cf.box(-7.5, 2.2, 2, 3.8, 3.0, 2.0, 'ink', { edges: false });
+  // Stepped ramp leading up from road (x=4) to fort gate (x=-7.5)
+  for (let s = 0; s < 5; s++) {
+    cf.box(-1.5 - s * 1.3, 0.1 + s * 0.8, 2, 1.8, 0.8 + s * 0.8, 3.8, 'fortDark');
+  }
+
+  // 2. Vijay Stambh (9-tier tall carved tower)
+  const vs = LM['vijay-stambh'].b;
+  vs.box(-17, FY, -2, 3.4, 1.2, 3.4, 'fortDark');
+  for (let t = 0; t < 9; t++) {
+    const s = 2.4 - t * 0.14;
+    const y = FY + 1.2 + t * 1.15;
+    vs.box(-17, y, -2, s, 1.0, s, t % 2 ? 'sand' : 'fort');
+    vs.box(-17, y + 1.0, -2, s + 0.24, 0.15, s + 0.24, 'terra');
+  }
+  vs.cyl(-17, FY + 11.55, -2, 0.85, 0.9, 'sand', { seg: 8 });
+  vs.cone(-17, FY + 12.45, -2, 0.95, 1.0, 'terra', { seg: 8 });
+
+  // 3. Kirti Stambh (shorter 7-tier Jain tower on north side)
+  const ks = LM['kirti-stambh'].b;
+  ks.box(-19, FY, -15, 2.6, 0.9, 2.6, 'fortDark');
+  for (let t = 0; t < 6; t++) {
+    const s = 1.9 - t * 0.12;
+    const y = FY + 0.9 + t * 0.9;
+    ks.box(-19, y, -15, s, 0.8, s, 'sand');
+    ks.box(-19, y + 0.8, -15, s + 0.18, 0.1, s + 0.18, 'fortDark');
+  }
+  ks.cyl(-19, FY + 6.3, -15, 0.75, 0.8, 'card', { seg: 8 });
+  ks.cone(-19, FY + 7.1, -15, 0.85, 0.7, 'sand', { seg: 8 });
+
+  // 4. Rana Kumbha Palace (low, long building + open courtyard)
+  const rk = LM['rana-kumbha-palace'].b;
+  rk.box(-25, FY, -7, 10.5, 2.4, 2.2, 'sand');
+  rk.box(-25, FY, -13, 10.5, 2.2, 2.0, 'fort');
+  rk.box(-29.5, FY, -10, 2.0, 2.4, 7.6, 'sand');
+  rk.box(-20.5, FY, -10, 1.8, 2.0, 7.6, 'fortDark');
+  rk.cyl(-29.5, FY + 2.4, -7, 0.7, 1.2, 'terra', { seg: 8 });
+  rk.cyl(-20.5, FY + 2.4, -7, 0.7, 1.2, 'terra', { seg: 8 });
+
+  // 5. Padmini Palace (waterfront pavilion on south side of fort)
+  const pp = LM['padmini-palace'].b;
+  pp.box(-24, FY, 15, 8.2, 2.6, 6.4, 'card');
+  pp.box(-24, FY + 2.6, 15, 8.5, 0.3, 6.7, 'terra');
+  // Pool beside Padmini Palace
+  pp.box(-24, FY + 0.05, 9.2, 7.2, 0.18, 4.4, 'water', { edges: false });
+  pp.cyl(-24, FY + 0.23, 9.2, 1.1, 1.8, 'card', { seg: 8 });
+  pp.cone(-24, FY + 2.03, 9.2, 1.25, 0.8, 'sand', { seg: 8 });
+
+  // 6. Gaumukh Reservoir (round stepped water body at foot of fort)
+  const gm = LM['gaumukh-reservoir'].b;
+  gm.cyl(-9, 0.08, 10, 6.4, 0.5, 'fortDark', { seg: 20 });
+  gm.cyl(-9, 0.58, 10, 5.5, 0.35, 'fort', { seg: 20 });
+  gm.cyl(-9, 0.93, 10, 4.6, 0.2, 'sand', { seg: 20 });
+  gm.cyl(-9, 1.14, 10, 3.8, 0.06, 'water', { seg: 20, edges: false });
+  // Small shrine pavilion on rim
+  gm.box(-13.8, 1.1, 10, 1.8, 1.6, 1.8, 'sand');
+  gm.cone(-13.8, 2.7, 10, 1.1, 0.9, 'terra', { seg: 4, ry: Math.PI / 4 });
+
+  // 7. Town Market & Clock Tower
+  const ct = LM['clock-tower-market'].b;
+  ct.box(14, 0.2, 4, 2.6, 1.0, 2.6, 'fortDark');
+  ct.box(14, 1.2, 4, 1.7, 4.4, 1.7, 'sand');
+  ct.box(14, 5.6, 4, 1.9, 0.4, 1.9, 'terra');
+  ct.box(14, 4.5, 4, 1.8, 0.9, 1.8, 'card'); // clock band
+  ct.cone(14, 6.0, 4, 1.0, 1.2, 'terra', { seg: 4, ry: Math.PI / 4 });
+
+  // 8. Chittorgarh Railway Station (east edge)
+  const rs = LM['railway-station'].b;
+  rs.box(43, 0.1, 0, 5.2, 0.5, 28, 'sidewalk'); // raised platform
+  rs.box(44.2, 0.6, 0, 2.8, 2.6, 12, 'sand'); // main station building
+  rs.box(44.2, 3.2, 0, 3.2, 0.4, 12.6, 'terra'); // roof
+  rs.box(42.2, 0.6, -9, 2.4, 0.14, 8, 'terra'); // canopy north
+  rs.box(42.2, 0.6, 9, 2.4, 0.14, 8, 'terra');  // canopy south
+  rs.box(42.2, 0.6, -9, 0.15, 2.1, 0.15, 'ink', { edges: false });
+  rs.box(42.2, 0.6, 9, 0.15, 2.1, 0.15, 'ink', { edges: false });
+}
+
+function buildTownAndTrees() {
+  // Grid of small houses & market shops
+  const houseCols = ['card', 'sand', 'terra', 'fort'];
+  const spots = [
+    [9, -15], [14, -15], [19, -15],
+    [9, -9], [19, -9],
+    [9, -3], [14, -3], [19, -3],
+    [9, 10], [19, 10],
+    [9, 16], [14, 16], [19, 16],
+    [10, -28], [16, -28], [21, -28],
+    [10, 30], [16, 30], [21, 30]
+  ];
+  for (const [x, z] of spots) {
+    const w = R(2.6, 3.6);
+    const d = R(2.4, 3.4);
+    const h = R(1.6, 3.2);
+    const c = pick(houseCols);
+    B_TOWN.box(x, 0.2, z, w, h, d, c);
+    B_TOWN.box(x, 0.2 + h, z, w + 0.18, 0.2, d + 0.18, 'fortDark');
+    if (rnd() > 0.45) {
+      B_TOWN.box(x + 0.3, 0.4 + h, z, 0.7, 0.5, 0.7, 'card');
+    }
+  }
+
+  // Trees around fort, reservoir, river, and town
+  for (let i = 0; i < 42; i++) {
+    const tx = pick([-34, -28, -14, -3, 1, 7, 27, 29, 36]);
+    const tz = R(-34, 34);
+    if (Math.hypot(tx + 9, tz - 10) < 7) continue;
+    if (Math.abs(tz - 4) < 3.5 || Math.abs(tz + 22) < 3.5 || Math.abs(tz - 24) < 3.5) continue;
+    const y = (tx < -8 && tx > -34 && tz > -25 && tz < 23) ? 4.8 : 0.15;
+    TREES.push({ x: tx + R(-1.2, 1.2), y, z: tz, s: R(0.75, 1.25) });
+  }
+}
+
+function buildTreesInstanced() {
+  const n = TREES.length;
+  const trunkG = cyl(6).clone().translate(0, 0.5, 0);
+  const crownG = new THREE.IcosahedronGeometry(0.8, 1);
+  const trunkIM = new THREE.InstancedMesh(trunkG, makeInstMat(), n);
+  const crownIM = new THREE.InstancedMesh(crownG, makeInstMat(), n);
+  const trunkCol = new THREE.Color('#8D715B');
+  const crownCols = [new THREE.Color('#8EAD83'), new THREE.Color('#73946B')];
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const s = new THREE.Vector3();
+
+  TREES.forEach((tr, i) => {
+    m.compose(new THREE.Vector3(tr.x, tr.y, tr.z), q, s.set(0.24 * tr.s, 1.1 * tr.s, 0.24 * tr.s));
+    trunkIM.setMatrixAt(i, m);
+    trunkIM.setColorAt(i, trunkCol);
+
+    m.compose(new THREE.Vector3(tr.x, tr.y + 1.35 * tr.s, tr.z), q, s.set(tr.s, tr.s * 0.9, tr.s));
+    crownIM.setMatrixAt(i, m);
+    crownIM.setColorAt(i, crownCols[i % 2]);
+  });
+  trunkIM.castShadow = true;
+  crownIM.castShadow = true;
+  G.Trees.add(trunkIM, crownIM);
+}
+
+/* ---------------- Rail & Train ---------------- */
+function buildRail() {
+  const b = new Builder();
+  for (const rx of [38.2, 39.6]) {
+    b.box(rx, 0.08, 0, 0.14, 0.1, 78, 'rail', { edges: false });
+  }
+  b.build(G.Rail);
+
+  // Sleepers (instanced)
+  const sl = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 0.06, 0.24), makeInstMat(), 90);
+  const m = new THREE.Matrix4();
+  const col = new THREE.Color('#8D715B');
+  for (let i = 0; i < 90; i++) {
+    m.makeTranslation(38.9, 0.05, -38 + i * 0.85);
+    sl.setMatrixAt(i, m);
+    sl.setColorAt(i, col);
+  }
+  G.Rail.add(sl);
+
+  // Train loop path
+  trainPath = new Path([
+    new THREE.Vector3(38.2, 0.15, -38),
+    new THREE.Vector3(38.2, 0.15, 38)
+  ], false);
+
+  for (let i = 0; i < 4; i++) {
+    const tb = new Builder();
+    if (i === 0) {
+      tb.box(0, 0.2, 0, 1.2, 1.2, 3.4, 'terra');
+      tb.box(0, 1.4, -0.5, 1.1, 0.4, 1.6, 'ink');
+    } else {
+      tb.box(0, 0.2, 0, 1.15, 1.1, 3.6, 'glass');
+      tb.box(0, 1.3, 0, 1.2, 0.16, 3.7, 'card');
+    }
+    const g = new THREE.Group();
+    tb.build(g);
+    G.Rail.add(g);
+    trainCars.push({ g, offset: i * 4.1 });
+  }
+}
+
+let trainZ = -34;
+function updateTrain(dt) {
+  trainZ += dt * 7.5;
+  if (trainZ > 48) trainZ = -42;
+  for (const c of trainCars) {
+    const z = trainZ - c.offset;
+    c.g.position.set(38.2, 0.15, z);
+    c.g.visible = Math.abs(z) < 39;
+  }
+}
+
+/* ---------------- Vehicles & Traffic Simulation (~25 vehicles) ---------------- */
+const VEH = [];
+let wheelIM;
+const wheelGeo = cyl(8).clone().rotateX(HP);
+const vehTypes = {
+  car: { len: 1.9, hw: 0.48, max: 6.2, col: 'card', wheels: [[0.58, 0.15, 0.45], [-0.58, 0.15, 0.45], [0.58, 0.15, -0.45], [-0.58, 0.15, -0.45]] },
+  auto: { len: 1.4, hw: 0.42, max: 5.2, col: 'yellow', wheels: [[0.45, 0.14, 0], [-0.4, 0.14, 0.36], [-0.4, 0.14, -0.36]] },
+  bike: { len: 0.9, hw: 0.18, max: 6.8, col: 'terra', wheels: [[0.34, 0.14, 0], [-0.34, 0.14, 0]] },
+  bus: { len: 3.8, hw: 0.62, max: 4.5, col: 'terra', wheels: [[1.2, 0.2, 0.56], [-1.2, 0.2, 0.56], [1.2, 0.2, -0.56], [-1.2, 0.2, -0.56]] }
+};
+
+function buildVehicles() {
+  const loops = [
+    [new THREE.Vector3(3.1, 0.1, -22), new THREE.Vector3(24.9, 0.1, -22), new THREE.Vector3(24.9, 0.1, 4.9), new THREE.Vector3(3.1, 0.1, 4.9)],
+    [new THREE.Vector3(4.9, 0.1, 3.1), new THREE.Vector3(23.1, 0.1, 3.1), new THREE.Vector3(23.1, 0.1, 24.9), new THREE.Vector3(4.9, 0.1, 24.9)],
+    [new THREE.Vector3(3.1, 0.1, -23), new THREE.Vector3(24.9, 0.1, -23), new THREE.Vector3(24.9, 0.1, 24.9), new THREE.Vector3(3.1, 0.1, 24.9)]
+  ];
+
+  const kinds = ['car', 'auto', 'bike', 'car', 'auto', 'bike', 'car', 'bus'];
+  let totalWheels = 0;
+
+  loops.forEach((pts, li) => {
+    const path = new Path(pts, true);
+    const count = li === 2 ? 9 : 8;
+    for (let i = 0; i < count; i++) {
+      const kind = (li === 2 && i === 0) ? 'bus' : kinds[(i + li) % kinds.length];
+      const sp = vehTypes[kind];
+      const b = new Builder();
+      if (kind === 'bus') {
+        b.box(0, 0.2, 0, 3.8, 1.2, 1.1, 'terra');
+        b.box(0, 0.75, 0, 3.5, 0.45, 1.14, 'glass');
+      } else if (kind === 'car') {
+        b.box(0, 0.16, 0, 1.85, 0.42, 0.9, pick(['card', 'sky', 'sand']));
+        b.box(-0.1, 0.58, 0, 1.0, 0.34, 0.8, 'glass');
+      } else if (kind === 'auto') {
+        b.box(0, 0.16, 0, 1.3, 0.8, 0.78, 'yellow');
+        b.box(-0.1, 0.96, 0, 1.1, 0.12, 0.8, 'ink');
+      } else {
+        b.box(0, 0.16, 0, 0.85, 0.42, 0.24, 'terra');
+        b.cyl(0, 0.58, 0, 0.12, 0.4, 'sand', { seg: 6 });
+      }
+      const g = new THREE.Group();
+      const built = b.build(g);
+      G.Vehicles.add(g);
+
+      const v = {
+        id: VEH.length,
+        kind,
+        label: kind === 'bus' ? 'Town Bus' : kind === 'auto' ? 'Auto-rickshaw' : kind === 'bike' ? 'Two-wheeler' : 'Passenger Car',
+        g,
+        mesh: built.mesh,
+        path,
+        s: (path.len / count) * i,
+        speed: 0,
+        max: sp.max * R(0.88, 1.08),
+        sp,
+        pos: new THREE.Vector3(),
+        tan: new THREE.Vector3(1, 0, 0),
+        heading: 0,
+        spin: 0
+      };
+      built.mesh.userData.veh = v;
+      PICK.push(built.mesh);
+      totalWheels += sp.wheels.length;
+      VEH.push(v);
+    }
+  });
+
+  wheelIM = new THREE.InstancedMesh(wheelGeo, makeInstMat(), totalWheels);
+  wheelIM.frustumCulled = false;
+  G.Vehicles.add(wheelIM);
+}
+
+const _wm = new THREE.Matrix4();
+const _wq = new THREE.Quaternion();
+const _we = new THREE.Euler();
+const _wv = new THREE.Vector3();
+const _ws = new THREE.Vector3();
+
+function updateVehicles(dt, t) {
+  const cycle = t % 14;
+  const ewGreen = cycle < 6.5;
+  const nsGreen = cycle >= 7.0 && cycle < 13.5;
+
+  let wi = 0;
+  for (const v of VEH) {
+    v.path.sample(v.s, v.pos, v.tan);
+    let target = v.max;
+
+    // Simple stop-and-go at 3 intersections
+    for (const I of LIGHTS) {
+      const dx = I.x - v.pos.x;
+      const dz = I.z - v.pos.z;
+      const ahead = dx * v.tan.x + dz * v.tan.z;
+      const lat = Math.abs(dx * v.tan.z - dz * v.tan.x);
+      if (lat < 2.4 && ahead > 2.2 && ahead < 6.5) {
+        const isEW = Math.abs(v.tan.x) > Math.abs(v.tan.z);
+        if ((isEW && !ewGreen) || (!isEW && !nsGreen)) {
+          target = Math.min(target, Math.max(0, (ahead - 2.4) * 1.4));
+        }
+      }
+    }
+
+    // Simple vehicle-following gap check
+    for (const o of VEH) {
+      if (o === v) continue;
+      const dx = o.pos.x - v.pos.x;
+      const dz = o.pos.z - v.pos.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < 25) {
+        const ahead = dx * v.tan.x + dz * v.tan.z;
+        const lat = Math.abs(dx * v.tan.z - dz * v.tan.x);
+        if (ahead > 0.5 && ahead < 4.5 && lat < 1.1) {
+          target = Math.min(target, Math.max(0, (ahead - (v.sp.len * 0.5 + o.sp.len * 0.5 + 0.8)) * 1.6));
+        }
+      }
+    }
+
+    v.speed += Math.max(-dt * 7, Math.min(dt * 3.0, target - v.speed));
+    if (v.speed < 0) v.speed = 0;
+    v.s += v.speed * dt;
+    v.path.sample(v.s, v.pos, v.tan);
+
+    const hd = Math.atan2(-v.tan.z, v.tan.x);
+    let dh = hd - v.heading;
+    while (dh > Math.PI) dh -= TAU;
+    while (dh < -Math.PI) dh += TAU;
+    v.heading += dh * Math.min(1, dt * 10);
+
+    v.g.position.copy(v.pos);
+    v.g.rotation.y = v.heading;
+    v.g.updateMatrix();
+    v.spin -= (v.speed * dt) / 0.16;
+
+    for (const [wx, wy, wz] of v.sp.wheels) {
+      _wq.setFromEuler(_we.set(0, 0, v.spin));
+      _wm.compose(_wv.set(wx, wy, wz), _wq, _ws.set(0.28, 0.28, 0.1));
+      _wm.premultiply(v.g.matrix);
+      wheelIM.setMatrixAt(wi++, _wm);
+    }
+  }
+  wheelIM.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------------- People Simulation (~40 people, InstancedMesh) ---------------- */
+const PEOPLE = [];
+let bodyIM, headIM;
+
+function buildPeople() {
+  const walkLoops = [
+    new Path([new THREE.Vector3(6.8, 0.2, -18), new THREE.Vector3(21.2, 0.2, -18), new THREE.Vector3(21.2, 0.2, 1.5), new THREE.Vector3(6.8, 0.2, 1.5)], true),
+    new Path([new THREE.Vector3(6.8, 0.2, 6.5), new THREE.Vector3(21.2, 0.2, 6.5), new THREE.Vector3(21.2, 0.2, 21.2), new THREE.Vector3(6.8, 0.2, 21.2)], true),
+    new Path([new THREE.Vector3(-12, 4.8, -14), new THREE.Vector3(-28, 4.8, -14), new THREE.Vector3(-28, 4.8, 16), new THREE.Vector3(-12, 4.8, 16)], true)
+  ];
+
+  for (let i = 0; i < 40; i++) {
+    const path = walkLoops[i % walkLoops.length];
+    PEOPLE.push({
+      path,
+      s: R(0, path.len),
+      dir: i % 2 === 0 ? 1 : -1,
+      speed: R(0.6, 1.05),
+      ph: R(0, TAU),
+      pos: new THREE.Vector3()
+    });
+  }
+
+  const bodyG = new THREE.CylinderGeometry(0.08, 0.12, 0.48, 6).translate(0, 0.24, 0);
+  const headG = new THREE.IcosahedronGeometry(0.085, 1);
+  bodyIM = new THREE.InstancedMesh(bodyG, makeInstMat(), PEOPLE.length);
+  headIM = new THREE.InstancedMesh(headG, makeInstMat(), PEOPLE.length);
+  const shirtCols = ['#D98B70', '#E3CBA0', '#A9C8DA', '#8EAD83', '#FFFDF7'].map(h => new THREE.Color(h));
+  const hairCol = new THREE.Color('#3B302B');
+
+  PEOPLE.forEach((_, i) => {
+    bodyIM.setColorAt(i, shirtCols[i % shirtCols.length]);
+    headIM.setColorAt(i, hairCol);
+  });
+  bodyIM.frustumCulled = false;
+  headIM.frustumCulled = false;
+  G.People.add(bodyIM, headIM);
+}
+
+const _pm = new THREE.Matrix4();
+const _pq = new THREE.Quaternion();
+const _ps = new THREE.Vector3(1, 1, 1);
+const _pv = new THREE.Vector3();
+
+function updatePeople(dt) {
+  PEOPLE.forEach((p, i) => {
+    p.s += p.speed * p.dir * dt;
+    p.ph += dt * p.speed * 10;
+    p.path.sample(p.s, p.pos);
+    const bob = Math.abs(Math.sin(p.ph)) * 0.04;
+
+    _pm.compose(_pv.set(p.pos.x, p.pos.y + bob, p.pos.z), _pq, _ps);
+    bodyIM.setMatrixAt(i, _pm);
+
+    _pm.compose(_pv.set(p.pos.x, p.pos.y + bob + 0.56, p.pos.z), _pq, _ps);
+    headIM.setMatrixAt(i, _pm);
+  });
+  bodyIM.instanceMatrix.needsUpdate = true;
+  headIM.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------------- Environment FX (Water Shader & Lamps) ---------------- */
+let lampPts, lampMat;
+function buildEnvFX() {
+  waterMat = new THREE.ShaderMaterial({
+    uniforms: { uTime, uNight, cDay: { value: new THREE.Color('#A9C8DA') }, cNight: { value: new THREE.Color('#274368') } },
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uTime; uniform float uNight; uniform vec3 cDay; uniform vec3 cNight; varying vec3 vW;
+      void main(){
+        vec3 c = mix(cDay, cNight, uNight);
+        float w = sin(vW.x * 1.4 + uTime * 1.1) * cos(vW.z * 1.2 - uTime * 0.8);
+        c += vec3(0.14) * smoothstep(0.65, 1.0, w);
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`
+  });
+
+  // River animated plane
+  riverMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 76).rotateX(-HP), waterMat);
+  riverMesh.position.set(32, 0.11, 0);
+  G.Env.add(riverMesh);
+
+  // Gaumukh Reservoir water surface
+  lakeMesh = new THREE.Mesh(new THREE.CircleGeometry(3.8, 24).rotateX(-HP), waterMat);
+  lakeMesh.position.set(-9, 1.21, 10);
+  G.Env.add(lakeMesh);
+
+  // Streetlamp poles & night glow points
+  const poleIM = new THREE.InstancedMesh(cyl(6).clone().translate(0, 1.1, 0), makeInstMat(), LAMPS.length);
+  const posArr = [];
+  const pm = new THREE.Matrix4();
+  const pq = new THREE.Quaternion();
+  const ps = new THREE.Vector3(0.1, 2.2, 0.1);
+  const pCol = new THREE.Color('#3D3D3D');
+
+  LAMPS.forEach((l, i) => {
+    pm.compose(new THREE.Vector3(l.x, l.y, l.z), pq, ps);
+    poleIM.setMatrixAt(i, pm);
+    poleIM.setColorAt(i, pCol);
+    posArr.push(l.x, l.y + 2.25, l.z);
+  });
+  G.Env.add(poleIM);
+
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+  lampMat = new THREE.PointsMaterial({ color: '#FFC870', size: 6, sizeAttenuation: false, transparent: true, opacity: 0 });
+  lampPts = new THREE.Points(pg, lampMat);
+  G.Env.add(lampPts);
+}
+
+/* ---------------- Day / Night Theme ---------------- */
+const TH = { t: 0 };
+let isNight = false;
+const HEMI_D = [new THREE.Color('#FFFFFF'), new THREE.Color('#E3CBA0'), 1.85];
+const HEMI_N = [new THREE.Color('#7A90C8'), new THREE.Color('#1A2138'), 1.35];
+const SUN_D = [new THREE.Color('#FFF2DD'), 2.35];
+const SUN_N = [new THREE.Color('#A8BCFF'), 0.65];
+
+function applyTheme(t) {
+  uNight.value = t;
+  scene.background.copy(PAPER).lerp(NAVY, t);
+  scene.fog.color.copy(scene.background);
+  hemi.color.copy(HEMI_D[0]).lerp(HEMI_N[0], t);
+  hemi.groundColor.copy(HEMI_D[1]).lerp(HEMI_N[1], t);
+  hemi.intensity = HEMI_D[2] + (HEMI_N[2] - HEMI_D[2]) * t;
+  sun.color.copy(SUN_D[0]).lerp(SUN_N[0], t);
+  sun.intensity = SUN_D[1] + (SUN_N[1] - SUN_D[1]) * t;
+  lineMat.color.copy(LINE_DAY).lerp(LINE_NIGHT, t);
+  lineMat.opacity = 0.78 - t * 0.36;
+  for (const m of instMats) m.color.setRGB(1, 1, 1).lerp(new THREE.Color('#667799'), t);
+  if (lampMat) lampMat.opacity = t * 0.92;
+  if (curDio && curDio.scene) curDio.scene.background = scene.background;
+  renderer.shadowMap.needsUpdate = true;
+}
+
+function setNight(v) {
+  isNight = v;
+  document.body.classList.toggle('night', v);
+  document.getElementById('btnDay').setAttribute('aria-pressed', String(!v));
+  document.getElementById('btnNight').setAttribute('aria-pressed', String(v));
+  placeKnob();
+  if (window.gsap) {
+    gsap.to(TH, { t: v ? 1 : 0, duration: 1.8, ease: 'power2.inOut', onUpdate: () => applyTheme(TH.t) });
+  } else {
+    TH.t = v ? 1 : 0;
+    applyTheme(TH.t);
+  }
+}
+
+/* ---------------- Camera Controls & Flying ---------------- */
+const HOME_THETA = Math.PI / 4;
+const HOME_PHI = 0.92;
+
+function fitRadius() {
+  const a = innerWidth / innerHeight;
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  return THREE.MathUtils.clamp(Math.max(76 / (t * a), 56 / t), 135, 340);
+}
+const homeView = () => ({ target: new THREE.Vector3(0, 1, 0), radius: fitRadius(), phi: HOME_PHI, theta: HOME_THETA });
+
+function getView() {
+  const off = camera.position.clone().sub(controls.target);
+  const s = new THREE.Spherical().setFromVector3(off);
+  return { target: controls.target.clone(), radius: s.radius, phi: s.phi, theta: s.theta };
+}
+
+function applyView(v) {
+  controls.target.copy(v.target);
+  camera.position.setFromSpherical(new THREE.Spherical(v.radius, v.phi, v.theta)).add(v.target);
+  camera.lookAt(v.target);
+}
+
+let flying = false;
+let camTween = null;
+function flyTo(v, dur = 1.7, done) {
+  if (camTween) camTween.kill();
+  const f = getView();
+  let dT = v.theta - f.theta;
+  while (dT > Math.PI) dT -= TAU;
+  while (dT < -Math.PI) dT += TAU;
+  const o = { k: 0 };
+  flying = true;
+  controls.enabled = false;
+  const step = () => applyView({
+    target: f.target.clone().lerp(v.target, o.k),
+    radius: f.radius + (v.radius - f.radius) * o.k,
+    phi: f.phi + (v.phi - f.phi) * o.k,
+    theta: f.theta + dT * o.k
+  });
+  const finish = () => {
+    flying = false;
+    controls.enabled = MODE === 'city';
+    controls.update();
+    if (done) done();
+  };
+  if (window.gsap) {
+    camTween = gsap.to(o, { k: 1, duration: dur, ease: 'power3.inOut', onUpdate: step, onComplete: finish });
+  } else {
+    o.k = 1;
+    step();
+    finish();
+  }
+}
+
+function zoomBy(factor) {
+  const v = getView();
+  v.radius = THREE.MathUtils.clamp(v.radius * factor, controls.minDistance, controls.maxDistance);
+  flyTo(v, 0.5);
+}
+
+/* ---------------- Selection, Pins, Vehicles & UI ---------------- */
+const $ = (id) => document.getElementById(id);
+let MODE = 'city';
+let selected = null;
+let selV = null;
+let following = false;
+let legendCat = null;
+let curDio = null;
+
+const pinEls = LANDMARKS.map((l, i) => {
+  const b = document.createElement('button');
+  b.className = 'pin';
+  b.innerHTML = `<b style="background:${CATS[l.cat].c}">${i + 1}</b><span>${l.name}</span>`;
+  b.onclick = () => selectLandmark(l);
+  $('pins').appendChild(b);
+  return b;
+});
+
+function updatePins() {
+  if (MODE !== 'city') return;
+  const v = new THREE.Vector3();
+  LANDMARKS.forEach((l, i) => {
+    v.set(l.c[0], l.yPin, l.c[1]).project(camera);
+    const el = pinEls[i];
+    if (v.z > 1) { el.style.display = 'none'; return; }
+    el.style.display = 'inline-flex';
+    const x = (v.x * 0.5 + 0.5) * innerWidth;
+    const y = (-v.y * 0.5 + 0.5) * innerHeight;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.classList.toggle('on', selected === l);
+    el.classList.toggle('dim', Boolean(legendCat && l.cat !== legendCat));
+  });
+}
+
+function selectLandmark(l) {
+  selected = l;
+  closeVehicle();
+  toggleExplore(false);
+  $('pIdx').textContent = `${String(l.i + 1).padStart(2, '0')} / 08`;
+  $('pCat').innerHTML = `<i style="background:${CATS[l.cat].c}"></i><span>${CATS[l.cat].n}</span>`;
+  $('pTitle').textContent = l.name;
+  $('pSub').textContent = l.sub;
+  $('pDesc').textContent = l.desc;
+  $('pOpen').onclick = () => go('/landmark/' + l.id);
+  $('panel').classList.add('show');
+
+  const v = getView();
+  const target = l.center.clone();
+  if (innerWidth > 900) {
+    target.add(new THREE.Vector3(Math.cos(v.theta), 0, -Math.sin(v.theta)).multiplyScalar(l.r * 0.14));
+  }
+  flyTo({ target, radius: l.r, phi: 0.9, theta: v.theta }, 1.7);
+}
+
+function deselectLandmark() {
+  selected = null;
+  $('panel').classList.remove('show');
+  flyTo(homeView(), 1.4);
+}
+
+function openVehicle(v) {
+  selV = v;
+  following = false;
+  $('panel').classList.remove('show');
+  selected = null;
+  $('vName').textContent = v.label;
+  $('vType').textContent = v.kind.toUpperCase();
+  $('vFollow').classList.remove('on');
+  $('vcard').classList.add('show');
+}
+
+function closeVehicle() {
+  selV = null;
+  following = false;
+  $('vcard').classList.remove('show');
+}
+
+function toggleFollow(on = !following) {
+  if (!selV) return;
+  following = on;
+  $('vFollow').classList.toggle('on', following);
+  if (following) {
+    flyTo({ target: selV.pos.clone(), radius: 28, phi: 0.95, theta: getView().theta }, 0.8);
+  }
+}
+
+function updateVehicleCard() {
+  if (!selV) return;
+  const kmh = selV.speed * 7.5;
+  $('vSpeed').textContent = kmh.toFixed(kmh < 10 && kmh > 0.1 ? 1 : 0);
+  $('vStatus').textContent = selV.speed < 0.2 ? 'Stopped at signal' : 'Moving';
+}
+
+function toggleExplore(force) {
+  const el = $('explore');
+  const open = force !== undefined ? force : !el.classList.contains('open');
+  el.classList.toggle('open', open);
+  $('btnExplore').setAttribute('aria-expanded', String(open));
+}
+
+function placeKnob() {
+  const btn = isNight ? $('btnNight') : $('btnDay');
+  const k = $('knob');
+  k.style.width = btn.offsetWidth + 'px';
+  k.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
+}
+
+/* ---------------- Detail Diorama & Disposal ---------------- */
+const dCam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.5, 1000);
+const dControls = new OrbitControls(dCam, canvas);
+dControls.enableDamping = true;
+dControls.enableZoom = false;
+dControls.minPolarAngle = 0.4;
+dControls.maxPolarAngle = 1.25;
+
+function disposeObject(obj) {
+  obj.traverse((child) => {
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      for (const m of mats) {
+        if (m.map) m.map.dispose();
+        if (m !== inkMat && m !== lineMat && m !== waterMat) m.dispose();
+      }
+    }
+  });
+}
+
+function openDiorama(l) {
+  if (curDio) {
+    disposeObject(curDio.scene);
+    curDio = null;
+  }
+  const s = new THREE.Scene();
+  s.background = scene.background;
+  s.add(new THREE.HemisphereLight(0xffffff, 0xE3CBA0, 1.85));
+  const dl = new THREE.DirectionalLight(0xFFF2DD, 2.2);
+  dl.position.set(-25, 45, 30);
+  s.add(dl);
+
+  const root = new THREE.Group();
+  const clone = l.group.clone(true);
+  clone.position.set(-l.c[0], 0, -l.c[1]);
+  root.add(clone);
+
+  // Small floating plinth under the landmark
+  const pb = new Builder();
+  pb.cyl(0, -0.8, 0, 12, 1.2, 'fortDark', { seg: 20 });
+  pb.cyl(0, -1.8, 0, 11.4, 1.0, 'soil', { seg: 20 });
+  pb.build(root);
+
+  s.add(root);
+  dControls.target.set(0, 3, 0);
+  dCam.position.set(l.r * 0.52, l.r * 0.36, l.r * 0.52);
+  dControls.update();
+
+  curDio = { scene: s, root };
+}
+
+/* ---------------- Detail Page Rendering, Wikipedia & OSM ---------------- */
+function renderDetailPage(l) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const [lat, lon] = l.coord;
+  const tlHtml = l.timeline.map(([yr, txt]) => `<li><b>${esc(yr)}</b><p>${esc(txt)}</p></li>`).join('');
+  const srcHtml = l.sources.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)} ↗</a></li>`).join('');
+
+  $('detail').innerHTML = `
+    <section class="d-hero">
+      <div class="d-hero-in">
+        <div class="mono">${String(l.i + 1).padStart(2, '0')} / 08 · ${esc(CATS[l.cat].n)}</div>
+        <h1>${esc(l.name)}</h1>
+        <div class="tag">${esc(l.tagline)}</div>
+        <p>${esc(l.intro)}</p>
+      </div>
+    </section>
+    <div class="d-wrap">
+      <div class="d-inner">
+        <div class="d-cards">
+          <article class="d-card"><div class="mono">01</div><h3>History</h3><p>${esc(l.about.history)}</p></article>
+          <article class="d-card"><div class="mono">02</div><h3>Architecture</h3><p>${esc(l.about.architecture)}</p></article>
+          <article class="d-card"><div class="mono">03</div><h3>Why it matters</h3><p>${esc(l.about.why)}</p></article>
+        </div>
+        <section class="d-sec">
+          <div class="d-sec-head"><h2>Timeline</h2><span class="mono">Key dates</span></div>
+          <ul class="tl">${tlHtml}</ul>
+        </section>
+        <section class="d-sec">
+          <div class="d-sec-head"><h2>Gallery</h2><span class="mono">Wikimedia Commons</span></div>
+          <div class="gal" id="gal"><div class="gal-note mono">Loading photographs…</div></div>
+        </section>
+        <section class="d-sec">
+          <div class="d-sec-head"><h2>Location</h2><span class="mono">OpenStreetMap</span></div>
+          <div class="map-box">
+            <iframe title="Map of ${esc(l.name)}" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.012},${lat - 0.008},${lon + 0.012},${lat + 0.008}&layer=mapnik&marker=${lat},${lon}"></iframe>
+            <div class="map-meta">
+              <span class="mono">${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E (approx.)</span>
+              <a class="btn-line" href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}" target="_blank" rel="noopener">Open in OpenStreetMap ↗</a>
+            </div>
+          </div>
+        </section>
+        <section class="d-sec">
+          <div class="d-sec-head"><h2>Sources</h2><span class="mono">References</span></div>
+          <ul class="src-list">${srcHtml}</ul>
+        </section>
+      </div>
+    </div>`;
+
+  loadGallery(l);
+}
+
+async function loadGallery(l) {
+  const gal = $('gal');
+  const items = [];
+  const seen = new Set();
+  for (const title of l.wiki) {
+    try {
+      const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/media-list/' + encodeURIComponent(title));
+      if (!r.ok) continue;
+      const j = await r.json();
+      for (const it of j.items || []) {
+        if (it.type !== 'image' || !it.srcset || seen.has(it.title) || /\.svg$|logo|icon|map|flag/i.test(it.title)) continue;
+        seen.add(it.title);
+        const srcObj = it.srcset.find(s => s.scale === '2x') || it.srcset[it.srcset.length - 1];
+        const src = srcObj.src.startsWith('//') ? 'https:' + srcObj.src : srcObj.src;
+        items.push({
+          src,
+          cap: (it.caption && it.caption.text) || it.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, '').replace(/_/g, ' '),
+          href: 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(it.title.replace(/ /g, '_'))
+        });
+        if (items.length >= 6) break;
+      }
+    } catch (_) {}
+    if (items.length >= 6) break;
+  }
+
+  if (ROUTE.id !== l.id) return;
+  if (!items.length) {
+    gal.innerHTML = `<div class="gal-note">Photographs could not be loaded right now. <a href="https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(l.name + ' Chittorgarh')}" target="_blank" rel="noopener">Browse Wikimedia Commons ↗</a></div>`;
+    return;
+  }
+  gal.innerHTML = items.map(it => `
+    <figure class="gi">
+      <a href="${it.href}" target="_blank" rel="noopener"><img src="${it.src}" alt="${it.cap.replace(/"/g, '')}" loading="lazy" referrerpolicy="no-referrer"></a>
+      <figcaption><span>${it.cap}</span><small class="mono">Photo · Wikimedia Commons</small></figcaption>
+    </figure>`).join('');
+}
+
+/* ---------------- Hash Routing ---------------- */
+let ROUTE = { name: 'home', id: null };
+function parseRoute() {
+  const h = (location.hash || '#/').replace(/^#/, '');
+  if (h === '/about') return { name: 'about', id: null };
+  const m = h.match(/^\/landmark\/([\w-]+)/);
+  if (m && LM[m[1]]) return { name: 'landmark', id: m[1] };
+  return { name: 'home', id: null };
+}
+
+function go(path) {
+  if (location.hash !== '#' + path) location.hash = path;
+  else onRoute();
+}
+
+function onRoute() {
+  const r = parseRoute();
+  ROUTE = r;
+  document.body.dataset.route = r.name;
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === r.name));
+  $('about').classList.toggle('show', r.name === 'about');
+
+  if (r.name === 'landmark') {
+    const l = LM[r.id];
+    MODE = 'detail';
+    controls.enabled = false;
+    dControls.enabled = true;
+    $('panel').classList.remove('show');
+    closeVehicle();
+    document.documentElement.classList.add('scrollpage');
+    window.scrollTo(0, 0);
+    openDiorama(l);
+    renderDetailPage(l);
+  } else {
+    if (curDio) {
+      disposeObject(curDio.scene);
+      curDio = null;
+    }
+    $('detail').innerHTML = '';
+    document.documentElement.classList.remove('scrollpage');
+    MODE = r.name === 'about' ? 'paused' : 'city';
+    controls.enabled = MODE === 'city';
+    dControls.enabled = false;
+    if (MODE === 'city') renderer.shadowMap.needsUpdate = true;
+  }
+}
+
+/* ---------------- Input & Events ---------------- */
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let downPos = null;
+
+canvas.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downPos || MODE !== 'city') return;
+  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+  mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(PICK, false);
+  if (hits.length) {
+    const u = hits[0].object.userData;
+    if (u.veh) openVehicle(u.veh);
+    else if (u.lm) selectLandmark(LM[u.lm]);
+  }
+});
+
+const KEYS = {};
+addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  KEYS[k] = true;
+  if (k === 'f' && selV && MODE === 'city') toggleFollow();
+  if (k === 'n') setNight(!isNight);
+  if (k === 'escape') {
+    if (ROUTE.name !== 'home') go('/');
+    else if (selV) closeVehicle();
+    else if (selected) deselectLandmark();
+    else toggleExplore(false);
+  }
+});
+addEventListener('keyup', (e) => { KEYS[e.key.toLowerCase()] = false; });
+
+function keyboardCamera(dt) {
+  if (MODE !== 'city' || flying) return;
+  const fwd = (KEYS.w || KEYS.arrowup ? 1 : 0) - (KEYS.s || KEYS.arrowdown ? 1 : 0);
+  const side = (KEYS.d || KEYS.arrowright ? 1 : 0) - (KEYS.a || KEYS.arrowleft ? 1 : 0);
+  if (!fwd && !side) return;
+  if (following) toggleFollow(false);
+  const v = getView();
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  dir.y = 0;
+  dir.normalize();
+  const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+  const speed = dt * Math.max(16, v.radius * 0.35);
+  v.target.addScaledVector(dir, fwd * speed).addScaledVector(right, side * speed);
+  v.target.x = THREE.MathUtils.clamp(v.target.x, -50, 50);
+  v.target.z = THREE.MathUtils.clamp(v.target.z, -38, 38);
+  applyView(v);
+}
+
+$('btnDay').onclick = () => setNight(false);
+$('btnNight').onclick = () => setNight(true);
+$('btnReset').onclick = () => { selected = null; $('panel').classList.remove('show'); closeVehicle(); flyTo(homeView(), 1.2); };
+$('zIn').onclick = () => zoomBy(0.74);
+$('zOut').onclick = () => zoomBy(1.35);
+$('btnExplore').onclick = () => toggleExplore();
+$('pClose').onclick = () => deselectLandmark();
+$('pPrev').onclick = () => selectLandmark(LANDMARKS[(selected.i + 7) % 8]);
+$('pNext').onclick = () => selectLandmark(LANDMARKS[(selected.i + 1) % 8]);
+$('vClose').onclick = () => closeVehicle();
+$('vFollow').onclick = () => toggleFollow();
+$('vNext').onclick = () => openVehicle(VEH[(VEH.indexOf(selV) + 1) % VEH.length]);
+$('hBack').onclick = () => go('/');
+$('aboutClose').onclick = () => go('/');
+addEventListener('hashchange', onRoute);
+
+document.querySelectorAll('.legend button').forEach(btn => {
+  btn.onclick = () => {
+    const c = btn.dataset.cat;
+    legendCat = legendCat === c ? null : c;
+    document.querySelectorAll('.legend button').forEach(b => b.classList.toggle('dim', Boolean(legendCat && b.dataset.cat !== legendCat)));
+  };
+});
+
+// Populate Explore grid
+LANDMARKS.forEach((l, i) => {
+  const b = document.createElement('button');
+  b.className = 'lm-item';
+  b.innerHTML = `<span class="mono"><i style="background:${CATS[l.cat].c}"></i>0${i + 1} · ${CATS[l.cat].n}</span><b>${l.name}</b>`;
+  b.onclick = () => selectLandmark(l);
+  $('menuGrid').appendChild(b);
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  dCam.aspect = innerWidth / innerHeight;
+  dCam.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  placeKnob();
+});
+
+/* ---------------- Main Loop & Adaptive Quality ---------------- */
+const clock = new THREE.Clock();
+let frame = 0, fpsAcc = 0, fpsN = 0, lowPerf = false;
+
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  uTime.value = t;
+  frame++;
+
+  if (MODE === 'city') {
+    updateVehicles(dt, t);
+    updatePeople(dt);
+    updateTrain(dt);
+    keyboardCamera(dt);
+    if (following && selV && !flying) {
+      controls.target.lerp(selV.pos, Math.min(1, dt * 6));
+    }
+    if (selV) updateVehicleCard();
+    controls.update();
+    if (frame % (lowPerf ? 4 : 2) === 0) renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    updatePins();
+
+    if (frame % 30 === 0) {
+      const now = new Date();
+      $('clock').textContent = `${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${isNight ? 'Night' : 'Day'} · ${VEH.length} vehicles · ${PEOPLE.length} people`;
+    }
+  } else if (MODE === 'detail' && curDio) {
+    dControls.update();
+    renderer.render(curDio.scene, dCam);
+  }
+
+  // Adaptive FPS fallback (<30 FPS over 3 seconds)
+  fpsAcc += dt;
+  fpsN++;
+  if (fpsAcc > 3) {
+    const fps = fpsN / fpsAcc;
+    if (fps < 30 && !lowPerf) {
+      lowPerf = true;
+      renderer.setPixelRatio(Math.min(DPR, 1.15));
+    }
+    fpsAcc = 0;
+    fpsN = 0;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- Assemble & Init ---------------- */
+function assemble() {
+  buildIsland();
+  buildRoads();
+  buildFortAndLandmarks();
+  buildTownAndTrees();
+
+  B_BASE.build(G.Base);
+  B_TOWN.build(G.Town);
+
+  for (const l of LANDMARKS) {
+    const grp = new THREE.Group();
+    grp.name = l.id;
+    G.Landmarks.add(grp);
+    l.group = grp;
+    const built = l.b.build(grp, lineMat);
+    for (const m of [built.mesh, built.flat]) {
+      if (m) {
+        m.userData.lm = l.id;
+        PICK.push(m);
+      }
+    }
+  }
+
+  buildTreesInstanced();
+  buildRail();
+  buildVehicles();
+  buildPeople();
+  buildEnvFX();
+}
+
+(function init() {
+  try {
+    assemble();
+    applyTheme(0);
+    applyView(homeView());
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    $('loader').classList.add('gone');
+    document.body.classList.add('ready');
+    placeKnob();
+    onRoute();
+    loop();
+  } catch (err) {
+    console.error(err);
+    const e = $('err');
+    e.style.display = 'block';
+    e.textContent = 'Error initializing scene: ' + err.message;
+  }
+})();
+</script>
+</body>
+</html>
+
