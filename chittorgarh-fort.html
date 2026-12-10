@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chittorgarh Fort — by ChittorTech</title>
 <meta name="description" content="A guided, interactive 3D architectural chronicle of Chittorgarh Fort, Rajasthan — by ChittorTech.">
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -22,7 +23,7 @@
 <style>
 :root {
   --paper: #F4F0E8;
-  --card: rgba(255, 253, 247, 0.90);
+  --card: rgba(255, 253, 247, 0.85);
   --card-solid: #FFFDF7;
   --ink: #292929;
   --fg: #292929;
@@ -48,7 +49,7 @@
 
 body.night {
   --paper: #172036;
-  --card: rgba(24, 33, 58, 0.90);
+  --card: rgba(24, 33, 58, 0.85);
   --card-solid: #18213A;
   --fg: #EDE8DC;
   --muted: rgba(237, 232, 220, 0.68);
@@ -315,23 +316,62 @@ body.ready .hint { transform: translateX(-50%); }
 .p-nav button { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--muted); padding: 4px 0; }
 .p-nav button:hover { color: var(--fg); }
 
-/* Caption Card (LEFT below header on desktop, width ~420px) */
+/* Caption Card (LEFT above timeline bar on desktop, max-width 380px) */
 #chrCaption {
   position: fixed;
   z-index: 22;
   left: var(--pad);
-  top: 108px;
-  width: min(420px, calc(100vw - 32px));
+  top: auto;
+  bottom: 164px;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100vh - 268px);
+  overflow-y: auto;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
-  padding: 18px 22px;
+  padding: 16px 20px;
   backdrop-filter: blur(12px);
   box-shadow: var(--shadow);
-  pointer-events: none;
+  pointer-events: auto;
   opacity: 0;
   transform: translateX(-18px);
 }
+.chr-cap-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#chrMinBtn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#chrCaption.collapsed { width: auto; max-width: 260px; padding: 8px 14px; overflow: hidden; }
+#chrCaption.collapsed .unesco-pill,
+#chrCaption.collapsed #chrText,
+#chrCaption.collapsed #chrYear,
+#chrCaption.collapsed #chrConf { display: none !important; }
+#chrCaption.collapsed h3 { font-size: 16px; margin-top: 0; }
+.sound-err {
+  position: fixed;
+  top: 72px;
+  right: var(--pad);
+  z-index: 32;
+  background: var(--card-solid);
+  border: 1px solid var(--terra);
+  color: var(--fg);
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  display: none;
+  box-shadow: var(--shadow);
+}
+.sound-err.show { display: block; }
 .chr-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); }
 .conf-pill {
   padding: 2px 9px;
@@ -442,7 +482,8 @@ body.ready .hint { transform: translateX(-50%); }
   transition: opacity 0.4s var(--ease);
 }
 #rail.show { opacity: 1; pointer-events: auto; }
-body.panel-open #rail { opacity: 0 !important; pointer-events: none !important; }
+body.panel-open #rail,
+body.chronicle-open #rail { opacity: 0 !important; pointer-events: none !important; }
 .r-dot { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.12em; color: var(--faint); transition: color 0.25s; }
 .r-dot i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--line-strong); transition: background 0.25s, transform 0.25s; }
 .r-dot.on { color: var(--fg); }
@@ -519,10 +560,12 @@ body.presenting #chronicleBar { bottom: 20px; }
   .pin { min-width: 44px; min-height: 44px; padding: 6px 10px 6px 6px; }
   #chrCaption {
     top: auto;
-    bottom: 136px;
+    bottom: 144px;
     left: 12px;
     right: 12px;
     width: auto;
+    max-height: calc(100vh - 230px);
+    overflow-y: auto;
     padding: 14px 16px;
   }
   #chrCaption h3 { font-size: 24px; }
@@ -631,10 +674,14 @@ body.presenting #chronicleBar { bottom: 20px; }
   <ul class="g-list" id="gList"></ul>
 </div>
 
+<div id="soundErr" class="sound-err" role="alert">Sound could not start</div>
 <div id="chrCaption" aria-live="polite">
-  <div class="chr-meta mono">
-    <span id="chrYear">—</span>
-    <span class="conf-pill" id="chrConf">Documented</span>
+  <div class="chr-cap-top">
+    <div class="chr-meta mono">
+      <span id="chrYear">—</span>
+      <span class="conf-pill" id="chrConf">Documented</span>
+    </div>
+    <button id="chrMinBtn" type="button" title="Collapse or expand caption">Hide</button>
   </div>
   <div class="unesco-pill mono">UNESCO World Heritage Site · Hill Forts of Rajasthan (2013)</div>
   <h3 id="chrTitle">—</h3>
@@ -1609,17 +1656,26 @@ function boxesOverlap(a, b, pad = 6) {
   return Math.abs(a.x - b.x) < (a.w + b.w) * 0.5 + pad && Math.abs(a.y - b.y) < (a.h + b.h) * 0.5 + pad;
 }
 
+const _pinBox = new THREE.Box3(), _pinCenter = new THREE.Vector3();
 function updatePins() {
   if (STATE.mode === 'present') return;
   const hdrRect = $('hdr').getBoundingClientRect();
-  const minTop = hdrRect.bottom + 18;
+  const minTop = hdrRect.bottom + 14;
   const pRect = $('panel').classList.contains('show') ? $('panel').getBoundingClientRect() : null;
   const bRect = $('chronicleBar').classList.contains('show') ? $('chronicleBar').getBoundingClientRect() : null;
+  const capEl = $('chrCaption');
+  const cRect = parseFloat(getComputedStyle(capEl).opacity) > 0.1 ? capEl.getBoundingClientRect() : null;
 
   const v = new THREE.Vector3(), items = [];
   MONUMENTS.forEach((m, i) => {
     if (m.group && !m.group.visible) { pinEls[i].style.display = 'none'; return; }
-    v.set(m.c[0], m.yPin, m.c[1]).project(camera);
+    if (m.group) {
+      _pinBox.setFromObject(m.group);
+      _pinBox.getCenter(_pinCenter);
+      v.set(_pinCenter.x, Math.max(_pinBox.max.y + 0.6, m.yPin), _pinCenter.z).project(camera);
+    } else {
+      v.set(m.c[0], m.yPin, m.c[1]).project(camera);
+    }
     const el = pinEls[i];
     if (v.z > 1) { el.style.display = 'none'; return; }
     el.style.display = 'inline-flex';
@@ -1638,16 +1694,19 @@ function updatePins() {
     }
   }
 
+  const hitsRect = (L, R0, T, B, rect, pad = 8) => rect && !(R0 < rect.left - pad || L > rect.right + pad || B < rect.top - pad || T > rect.bottom + pad);
   const placed = [];
   for (const it of items) {
     it.x = THREE.MathUtils.clamp(it.x, it.w * 0.5 + 12, innerWidth - it.w * 0.5 - 12);
     if (it.y - it.h < minTop) it.y = minTop + it.h;
     if (it.y > innerHeight - 36) it.y = innerHeight - 36;
     const L = it.x - it.w * 0.5, R0 = it.x + it.w * 0.5, T = it.y - it.h, B = it.y;
-    const hitsPanel = pRect && !(R0 < pRect.left - 8 || L > pRect.right + 8 || B < pRect.top - 8 || T > pRect.bottom + 8);
-    const hitsBar = bRect && !(R0 < bRect.left - 8 || L > bRect.right + 8 || B < bRect.top - 8 || T > bRect.bottom + 8);
+    const hitsHdr = hitsRect(L, R0, T, B, hdrRect, 6);
+    const hitsPanel = hitsRect(L, R0, T, B, pRect, 8);
+    const hitsBar = hitsRect(L, R0, T, B, bRect, 8);
+    const hitsCap = hitsRect(L, R0, T, B, cRect, 8);
     const hitsPlaced = placed.some(p => boxesOverlap(it, p, 4));
-    if ((hitsPanel || hitsBar || hitsPlaced) && STATE.selectedId !== it.m.id) { it.el.style.display = 'none'; continue; }
+    if (hitsHdr || ((hitsPanel || hitsBar || hitsCap || hitsPlaced) && STATE.selectedId !== it.m.id)) { it.el.style.display = 'none'; continue; }
     placed.push(it);
     it.el.style.left = it.x + 'px'; it.el.style.top = it.y + 'px';
     it.el.classList.toggle('on', STATE.selectedId === it.m.id);
@@ -1686,6 +1745,10 @@ function updateDimming(active) {
 function selectMonument(m, fromRoute = false) {
   STATE.selectedId = m.id;
   document.body.classList.add('panel-open');
+  if (innerWidth > 900 && parseFloat(getComputedStyle($('chrCaption')).opacity) > 0.1) {
+    $('chrCaption').classList.add('collapsed');
+    $('chrMinBtn').textContent = 'Show';
+  }
   playPinTone();
   updateDimming(m);
   $('pIdx').textContent = `${String(m.i + 1).padStart(2, '0')} / 07`;
@@ -1813,20 +1876,46 @@ function scheduleBell() {
   }, 15000 + Math.random() * 10000);
 }
 
-function setSound(on) {
-  STATE.sound = on;
-  $('btnSound').classList.toggle('on', on);
-  $('btnSound').setAttribute('aria-pressed', String(on));
-  $('soundLbl').textContent = on ? 'Sound On' : 'Sound Off';
+async function setSound(on) {
+  const errEl = $('soundErr');
+  errEl.classList.remove('show');
   if (on) {
-    ensureAudio();
-    if (!audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    masterGain.gain.setTargetAtTime(0.15, audioCtx.currentTime, 0.1);
-    scheduleBell();
+    try {
+      ensureAudio();
+      if (!audioCtx) throw new Error('Web Audio API unavailable');
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      if (audioCtx.state !== 'running') throw new Error('AudioContext state is ' + audioCtx.state);
+      STATE.sound = true;
+      $('btnSound').classList.add('on');
+      $('btnSound').setAttribute('aria-pressed', 'true');
+      $('soundLbl').textContent = 'SOUND ON';
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+      masterGain.gain.linearRampToValueAtTime(0.15, now + 0.3);
+      scheduleBell();
+    } catch (err) {
+      console.error('Sound could not start:', err);
+      STATE.sound = false;
+      $('btnSound').classList.remove('on');
+      $('btnSound').setAttribute('aria-pressed', 'false');
+      $('soundLbl').textContent = 'SOUND OFF';
+      errEl.textContent = 'Sound could not start';
+      errEl.classList.add('show');
+      setTimeout(() => errEl.classList.remove('show'), 4000);
+    }
   } else {
+    STATE.sound = false;
+    $('btnSound').classList.remove('on');
+    $('btnSound').setAttribute('aria-pressed', 'false');
+    $('soundLbl').textContent = 'SOUND OFF';
     clearTimeout(bellTimer);
-    if (audioCtx && masterGain) masterGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.1);
+    if (audioCtx && masterGain) {
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+      masterGain.gain.linearRampToValueAtTime(0.0, now + 0.3);
+    }
   }
 }
 
@@ -1879,6 +1968,7 @@ function applyRoute() {
 function enterMode(mode, fromRoute = false) {
   STATE.mode = mode;
   document.body.classList.toggle('presenting', mode === 'present');
+  document.body.classList.toggle('chronicle-open', mode === 'chronicle' || mode === 'present');
   $('btnChronicle').classList.toggle('on', mode === 'chronicle');
   $('btnPresent').classList.toggle('on', mode === 'present');
   $('chronicleBar').classList.toggle('show', mode === 'chronicle' || mode === 'present');
@@ -2072,6 +2162,10 @@ $('chrPlay').onclick = () => toggleChrPlay();
 $('chrPrev').onclick = () => goToChapter(STATE.chapterIdx - 1, STATE.playing);
 $('chrNext').onclick = () => goToChapter(STATE.chapterIdx + 1, STATE.playing);
 $('chrClose').onclick = () => enterMode('explore');
+$('chrMinBtn').onclick = () => {
+  const c = $('chrCaption').classList.toggle('collapsed');
+  $('chrMinBtn').textContent = c ? 'Show' : 'Hide';
+};
 $('chrScrub').oninput = (e) => goToChapter(Math.round((Number(e.target.value) / 100) * (CHRONICLE.length - 1)), false);
 
 window.chronicle = { play: () => enterMode('chronicle'), goTo: (id) => { const idx = CHRONICLE.findIndex(c => c.id === id); if (idx >= 0) { enterMode('chronicle'); goToChapter(idx, false); } } };

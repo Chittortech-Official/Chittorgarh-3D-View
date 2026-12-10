@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/chittorgarh-fort.html" }
+  ]
+}
