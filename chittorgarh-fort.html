@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chittorgarh Fort — by ChittorTech</title>
-<meta name="description" content="An interactive 3D architectural model and guided story of Chittorgarh Fort, Rajasthan, India — by ChittorTech.">
+<meta name="description" content="A guided, interactive 3D architectural chronicle of Chittorgarh Fort, Rajasthan — by ChittorTech.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -35,6 +35,7 @@
   --fort-dark: #A88F74;
   --terra: #D98B70;
   --accent: #0084D6;
+  --blue-muted: #5C7C99;
   --leaf: #8EAD83;
   --water: #A9C8DA;
   --shadow: 0 1px 0 rgba(41, 41, 41, 0.06), 0 18px 40px -18px rgba(60, 45, 30, 0.28);
@@ -74,6 +75,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
 #scene { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
 
+/* Paper grain, vignette, and siege dim overlay */
 body::before {
   content: "";
   position: fixed;
@@ -97,6 +99,17 @@ body::after {
 }
 body.night::after { opacity: 0.12; mix-blend-mode: screen; }
 
+#siegeDim {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: rgba(16, 18, 28, 0.34);
+  opacity: 0;
+  transition: opacity 0.8s var(--ease);
+}
+#siegeDim.on { opacity: 1; }
+
 .mono {
   font-family: var(--mono);
   font-size: 10.5px;
@@ -113,6 +126,7 @@ body.night::after { opacity: 0.12; mix-blend-mode: screen; }
 }
 body.ready .ui { opacity: 1; transform: none; }
 
+/* Loading Screen */
 #loader {
   position: fixed;
   inset: 0;
@@ -125,13 +139,13 @@ body.ready .ui { opacity: 1; transform: none; }
 }
 #loader.gone { opacity: 0; visibility: hidden; pointer-events: none; }
 #loader .box { text-align: center; padding: 32px; max-width: 340px; }
-#loader svg { width: 180px; height: 48px; stroke: var(--ink); fill: none; stroke-width: 1.5; margin-bottom: 14px; }
-#loader svg path { stroke-dasharray: 420; stroke-dashoffset: 420; animation: drawFort 2.2s var(--ease) infinite; }
-@keyframes drawFort { 0% { stroke-dashoffset: 420; } 60%, 100% { stroke-dashoffset: 0; } }
+#loader .l-logo { height: 34px; width: auto; margin: 0 auto 12px; display: block; object-fit: contain; }
+#loader .l-fallback { display: none; font-family: var(--serif); font-size: 26px; margin-bottom: 10px; }
 #loader h2 { font-family: var(--serif); font-size: 36px; font-weight: 400; margin-bottom: 8px; }
-#loader .pct { font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em; color: var(--accent); margin-top: 6px; }
+#loader .pct { font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em; color: var(--accent); margin-top: 8px; }
 #err { margin-top: 12px; color: #b9382c; font-size: 13px; display: none; }
 
+/* Header */
 #hdr {
   top: 0; left: 0; right: 0;
   z-index: 30;
@@ -146,13 +160,12 @@ body.ready .ui { opacity: 1; transform: none; }
 .brand-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .brand-logo { height: 32px; width: auto; display: block; object-fit: contain; flex-shrink: 0; }
 .brand-fallback { display: none; font-family: var(--serif); font-size: 26px; line-height: 1; color: var(--fg); }
-.brand h1 { font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 0.96; }
+.brand h1 { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 0.96; }
 .brand h1 em { font-style: italic; }
-.brand h1 .ch { display: inline-block; opacity: 0; transform: translateY(6px); transition: opacity 0.45s ease, transform 0.45s ease; }
-.brand h1 .ch.on { opacity: 1; transform: none; }
 .brand .sub { margin-top: 6px; color: var(--muted); }
 
 .h-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.h-mob-toggle { display: none; }
 
 .seg {
   position: relative;
@@ -202,6 +215,7 @@ body.ready .ui { opacity: 1; transform: none; }
 .pill-btn:hover, .icon-btn:hover { border-color: var(--line-strong); }
 .icon-btn svg, .pill-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
+/* Zoom & Hint */
 .zoom {
   bottom: 24px;
   right: var(--pad);
@@ -219,10 +233,10 @@ body.ready .ui { opacity: 1; transform: none; }
 .zoom hr { border: 0; border-top: 1px solid var(--line); }
 
 .hint {
-  bottom: 24px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 8px 16px;
+  padding: 7px 16px;
   border-radius: 999px;
   background: var(--card);
   border: 1px solid var(--line);
@@ -233,6 +247,7 @@ body.ready .ui { opacity: 1; transform: none; }
 }
 body.ready .hint { transform: translateX(-50%); }
 
+/* Pins */
 #pins { position: fixed; inset: 0; pointer-events: none; z-index: 12; }
 .pin {
   position: fixed;
@@ -263,16 +278,17 @@ body.ready .hint { transform: translateX(-50%); }
 .pin.hov { border-color: var(--accent); filter: brightness(1.06); }
 .pin.on { background: var(--accent); color: #FFFDF7; border-color: var(--accent); }
 
+/* Detail Panel (Right on desktop, bottom sheet on mobile) */
 #panel {
   position: fixed;
-  z-index: 25;
-  top: 96px;
+  z-index: 26;
+  top: 94px;
   right: var(--pad);
   width: min(380px, calc(100vw - 32px));
   background: var(--card-solid);
   border: 1px solid var(--line);
   border-radius: 20px;
-  padding: 24px;
+  padding: 22px;
   box-shadow: var(--shadow);
   opacity: 0;
   pointer-events: none;
@@ -280,6 +296,7 @@ body.ready .hint { transform: translateX(-50%); }
   transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
 }
 #panel.show { opacity: 1; pointer-events: auto; transform: none; }
+.p-handle { display: none; width: 38px; height: 4px; border-radius: 4px; background: var(--line-strong); margin: 0 auto 12px; opacity: 0.35; }
 .p-brand { color: var(--accent); margin-bottom: 6px; }
 .p-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
 .p-close { font-size: 20px; line-height: 1; padding: 4px 8px; opacity: 0.7; }
@@ -292,71 +309,19 @@ body.ready .hint { transform: translateX(-50%); }
 .p-feats li { font-size: 12.8px; line-height: 1.45; color: var(--muted); padding-left: 14px; position: relative; }
 .p-feats li::before { content: ""; position: absolute; left: 0; top: 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--terra); }
 .p-feats li strong { color: var(--fg); font-weight: 600; }
-.p-dyk {
-  margin-top: 16px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--line);
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--muted);
-}
+.p-dyk { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--line); font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .p-dyk b { display: block; color: var(--terra); margin-bottom: 4px; }
 .p-nav { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .p-nav button { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--muted); padding: 4px 0; }
 .p-nav button:hover { color: var(--fg); }
 
-#spacer { height: 100vh; pointer-events: none; position: relative; z-index: 2; }
-#story {
-  position: relative;
-  z-index: 10;
-  pointer-events: none;
-  padding: 0 var(--pad) 16vh;
-}
-.chap { min-height: 85vh; display: flex; align-items: center; padding: 24px 0; }
-.chap:nth-child(even) { justify-content: flex-end; }
-.s-card {
-  pointer-events: auto;
-  width: min(400px, 100%);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 24px;
-  backdrop-filter: blur(12px);
-  box-shadow: var(--shadow);
-}
-.s-card .mono { color: var(--terra); }
-.s-card h2 { font-family: var(--serif); font-size: 32px; font-weight: 400; line-height: 1.06; margin-top: 8px; }
-.s-card p { font-size: 14px; line-height: 1.65; color: var(--muted); margin-top: 10px; }
-
-#rail {
-  position: fixed;
-  left: var(--pad);
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 18;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.4s var(--ease);
-}
-#rail.show { opacity: 1; pointer-events: auto; }
-.r-dot { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; color: var(--faint); transition: color 0.25s; }
-.r-dot i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--line-strong); transition: background 0.25s, transform 0.25s; }
-.r-dot.on { color: var(--fg); }
-.r-dot.on i { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
-
-.site-foot { position: relative; z-index: 10; text-align: center; padding: 28px var(--pad) 76px; color: var(--muted); }
-
-/* Chronicle Caption, Gate Sequence & Timeline Bar */
+/* Caption Card (LEFT below header on desktop, width ~420px) */
 #chrCaption {
   position: fixed;
   z-index: 22;
   left: var(--pad);
-  bottom: 108px;
-  max-width: min(520px, calc(100vw - 32px));
+  top: 108px;
+  width: min(420px, calc(100vw - 32px));
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -365,29 +330,39 @@ body.ready .hint { transform: translateX(-50%); }
   box-shadow: var(--shadow);
   pointer-events: none;
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+  transform: translateX(-18px);
 }
-#chrCaption.show { opacity: 1; transform: none; }
-#chrCaption.out { opacity: 0; transform: translateY(-8px); transition: opacity 0.4s var(--ease), transform 0.4s var(--ease); }
-.chr-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); }
-.chr-badge {
-  padding: 2px 8px;
+.chr-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); }
+.conf-pill {
+  padding: 2px 9px;
   border-radius: 999px;
-  background: var(--line);
-  color: var(--fg);
   font-size: 9.5px;
+  color: #FFFDF7;
+  background: var(--ink);
 }
-.chr-badge.warn { background: rgba(217, 139, 112, 0.22); color: var(--terra); }
+.conf-pill.tradition { background: var(--terra); }
+.conf-pill.legend { background: var(--blue-muted); }
+.conf-pill.approximate { background: var(--sand); color: var(--ink); }
+.unesco-pill {
+  display: none;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  width: fit-content;
+}
+#chrCaption.unesco .unesco-pill { display: inline-block; }
 #chrCaption h3 { font-family: var(--serif); font-size: 32px; font-weight: 400; line-height: 1.05; margin-top: 8px; }
 #chrCaption p { font-size: 13.5px; line-height: 1.55; color: var(--muted); margin-top: 8px; }
 
+/* Gate Sequence Card */
 #gateSeq {
   position: fixed;
   z-index: 23;
-  top: 96px;
   left: var(--pad);
-  max-width: min(340px, calc(100vw - 32px));
+  bottom: 146px;
+  max-width: min(360px, calc(100vw - 32px));
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -396,34 +371,35 @@ body.ready .hint { transform: translateX(-50%); }
   box-shadow: var(--shadow);
   pointer-events: none;
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateY(8px);
   transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
 }
 #gateSeq.show { opacity: 1; transform: none; }
 #gateSeq .g-count { color: var(--accent); }
 #gateSeq .g-name { font-family: var(--serif); font-size: 24px; line-height: 1.1; margin-top: 4px; }
 #gateSeq .g-pos { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
-#gateSeq .g-list { list-style: none; margin-top: 8px; display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+#gateSeq .g-list { list-style: none; margin-top: 8px; display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
 #gateSeq .g-list li strong { color: var(--fg); }
 
+/* Timeline Bar (along bottom, above hint bar) */
 #chronicleBar {
   position: fixed;
   z-index: 28;
   left: 50%;
-  bottom: 18px;
+  bottom: 58px;
   transform: translate(-50%, 16px);
-  width: min(860px, calc(100vw - 24px));
+  width: min(880px, calc(100vw - 32px));
   background: var(--card-solid);
   border: 1px solid var(--line);
   border-radius: 18px;
-  padding: 12px 16px;
+  padding: 10px 16px;
   box-shadow: var(--shadow);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
 }
 #chronicleBar.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
-.chr-ctrl { display: flex; align-items: center; gap: 10px; }
+.chr-ctrl { display: flex; align-items: center; gap: 8px; }
 .chr-btn {
   height: 30px; min-width: 30px; padding: 0 10px;
   border-radius: 999px;
@@ -432,21 +408,14 @@ body.ready .hint { transform: translateX(-50%); }
 }
 .chr-btn.on { background: var(--accent); color: #FFFDF7; border-color: var(--accent); }
 .chr-scrub { flex: 1; accent-color: var(--accent); cursor: pointer; }
-.chr-dots {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-  margin-top: 10px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-}
+.chr-dots { display: flex; justify-content: space-between; gap: 4px; margin-top: 8px; overflow-x: auto; padding-bottom: 2px; }
 .chr-dot {
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 4px 6px;
+  padding: 4px 5px;
   border-radius: 8px;
   color: var(--faint);
   font-family: var(--mono);
@@ -456,6 +425,47 @@ body.ready .hint { transform: translateX(-50%); }
 .chr-dot i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--line-strong); transition: background 0.2s, transform 0.2s; }
 .chr-dot.on { color: var(--fg); }
 .chr-dot.on i { background: var(--accent); border-color: var(--accent); transform: scale(1.3); }
+
+/* Chapter Rail on RIGHT edge (hidden when detail panel is open) */
+#rail {
+  position: fixed;
+  right: var(--pad);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 9px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s var(--ease);
+}
+#rail.show { opacity: 1; pointer-events: auto; }
+body.panel-open #rail { opacity: 0 !important; pointer-events: none !important; }
+.r-dot { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.12em; color: var(--faint); transition: color 0.25s; }
+.r-dot i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--line-strong); transition: background 0.25s, transform 0.25s; }
+.r-dot.on { color: var(--fg); }
+.r-dot.on i { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+
+/* Scroll Story */
+#spacer { height: 100vh; pointer-events: none; position: relative; z-index: 2; }
+#story { position: relative; z-index: 10; pointer-events: none; padding: 0 var(--pad) 18vh; }
+.chap { min-height: 75vh; display: flex; align-items: center; padding: 24px 0; }
+.s-card {
+  pointer-events: auto;
+  width: min(390px, 100%);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 22px;
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow);
+}
+.s-card .mono { color: var(--terra); }
+.s-card h2 { font-family: var(--serif); font-size: 30px; font-weight: 400; line-height: 1.06; margin-top: 6px; }
+.s-card p { font-size: 13.5px; line-height: 1.62; color: var(--muted); margin-top: 8px; }
+.site-foot { position: relative; z-index: 10; text-align: center; padding: 24px var(--pad) 76px; color: var(--muted); }
 
 /* Presentation Mode */
 #presentLogo {
@@ -468,8 +478,8 @@ body.ready .hint { transform: translateX(-50%); }
   gap: 8px;
   pointer-events: none;
 }
-#presentLogo img { height: 26px; width: auto; }
-#presentLogo span { font-family: var(--serif); font-size: 20px; color: var(--fg); }
+#presentLogo img { height: 28px; width: auto; }
+#presentLogo span { font-family: var(--serif); font-size: 22px; color: var(--fg); }
 body.presenting #hdr,
 body.presenting #pins,
 body.presenting .zoom,
@@ -479,38 +489,69 @@ body.presenting #panel,
 body.presenting #story,
 body.presenting .site-foot { opacity: 0 !important; pointer-events: none !important; }
 body.presenting #presentLogo { display: flex; }
+body.presenting #chronicleBar { bottom: 20px; }
 
+/* Mobile (< 900px) */
 @media (max-width: 900px) {
   :root { --pad: 16px; }
-  .brand-row { flex-direction: column; align-items: flex-start; gap: 6px; }
-  .brand-logo { height: 26px; }
-  .brand-fallback { font-size: 22px; }
-  .brand h1 { font-size: 26px; }
-  .seg button .lbl, .pill-btn .lbl, .hint, #rail { display: none; }
+  .brand-row { gap: 8px; }
+  .brand-logo { height: 24px; }
+  .brand-fallback { font-size: 20px; }
+  .brand h1 { font-size: 24px; }
+  .brand .sub { font-size: 9px; }
+  .h-mob-toggle { display: inline-flex; }
+  .h-right {
+    display: none;
+    position: fixed;
+    top: 68px;
+    right: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    background: var(--card-solid);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: var(--shadow);
+  }
+  .h-right.open { display: flex; }
+  .hint, #rail { display: none !important; }
   .zoom { top: 76px; bottom: auto; right: var(--pad); }
+  .pin { min-width: 44px; min-height: 44px; padding: 6px 10px 6px 6px; }
+  #chrCaption {
+    top: auto;
+    bottom: 136px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    padding: 14px 16px;
+  }
+  #chrCaption h3 { font-size: 24px; }
+  #chronicleBar { bottom: 12px; width: calc(100vw - 24px); }
+  #gateSeq { top: 76px; bottom: auto; left: 12px; right: 12px; max-width: none; }
   #panel {
     top: auto;
     bottom: 12px;
     left: 12px;
     right: 12px;
     width: auto;
-    max-height: 60vh;
+    max-height: 62vh;
     overflow-y: auto;
-    padding: 18px;
+    padding: 16px 18px 20px;
   }
-  .chap { justify-content: center !important; align-items: flex-end; min-height: 75vh; }
+  .p-handle { display: block; }
+  .chap { align-items: flex-end; min-height: 75vh; }
   .s-card { width: 100%; }
 }
 </style>
 </head>
 <body>
 <div id="canvas-wrap"><canvas id="scene" tabindex="0" aria-label="Interactive 3D model of Chittorgarh Fort"></canvas></div>
+<div id="siegeDim" aria-hidden="true"></div>
 
 <div id="loader">
   <div class="box">
-    <svg viewBox="0 0 180 48" aria-hidden="true">
-      <path d="M6 42 H28 V26 H38 V32 H48 V18 H56 V32 H74 V8 L80 4 L86 8 V32 H104 V20 H116 V30 H128 V14 L132 10 L136 14 V30 H154 V24 H174 V42"/>
-    </svg>
+    <img src="chittortech-logo.png" alt="ChittorTech" class="l-logo" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+    <div class="l-fallback">ChittorTech</div>
     <h2>Chittorgarh <em>Fort</em></h2>
     <div class="mono" id="loadTxt">Shaping the hill plateau…</div>
     <div class="pct" id="loadPct">0%</div>
@@ -525,28 +566,27 @@ body.presenting #presentLogo { display: flex; }
       <span class="brand-fallback">ChittorTech</span>
       <h1 id="heroTitle">Chittorgarh <em>Fort</em></h1>
     </div>
-    <div class="sub mono">Interactive 3D Architectural Study · Rajasthan</div>
+    <div class="sub mono">Interactive 3D Architectural Chronicle · Rajasthan</div>
   </div>
-  <div class="h-right">
-    <button class="pill-btn" id="btnChronicle" aria-pressed="false" title="Open History Chronicle" aria-label="Open History Chronicle">
-      <span class="lbl">Chronicle</span>
-    </button>
-    <button class="pill-btn" id="btnPresent" aria-pressed="false" title="Presentation mode (Esc to exit)" aria-label="Presentation mode">
-      <span class="lbl">Present</span>
-    </button>
-    <button class="pill-btn" id="btnSound" aria-pressed="false" title="Toggle ambient sound (M)" aria-label="Toggle ambient sound">
+  <button class="icon-btn h-mob-toggle" id="btnMobMenu" aria-label="Menu" title="Menu">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <div class="h-right" id="hdrMenu">
+    <button class="pill-btn" id="btnChronicle" aria-pressed="false" title="Open Chronicle (#/chronicle)">Chronicle</button>
+    <button class="pill-btn" id="btnPresent" aria-pressed="false" title="Presentation Mode (#/present)">Present</button>
+    <button class="pill-btn" id="btnSound" aria-pressed="false" title="Toggle Ambient Sound (M)">
       <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
-      <span class="lbl" id="soundLbl">Sound Off</span>
+      <span id="soundLbl">Sound Off</span>
     </button>
     <div class="seg" role="group" aria-label="Lighting mode">
       <span class="knob" id="knob"></span>
-      <button id="btnDay" aria-pressed="true" title="Daylight view">☀ <span class="lbl">Day</span></button>
-      <button id="btnNight" aria-pressed="false" title="Moonlight view">🌙 <span class="lbl">Night</span></button>
+      <button id="btnDay" aria-pressed="true" title="Daylight">☀ Day</button>
+      <button id="btnNight" aria-pressed="false" title="Moonlight">🌙 Night</button>
     </div>
-    <button class="icon-btn" id="btnFs" title="Toggle fullscreen (F)" aria-label="Toggle fullscreen">
+    <button class="icon-btn" id="btnFs" title="Fullscreen (F)" aria-label="Fullscreen">
       <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
     </button>
-    <button class="icon-btn" id="btnReset" title="Reset camera view" aria-label="Reset camera view">
+    <button class="icon-btn" id="btnReset" title="Reset view" aria-label="Reset view">
       <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
     </button>
   </div>
@@ -561,11 +601,12 @@ body.presenting #presentLogo { display: flex; }
   <button id="zOut" title="Zoom out (-)" aria-label="Zoom out">−</button>
 </div>
 
-<div class="ui hint mono">Drag · orbit &nbsp;/&nbsp; Scroll · zoom &nbsp;/&nbsp; 1–7 · monuments &nbsp;/&nbsp; Scroll down · story</div>
+<div class="ui hint mono">Drag · orbit &nbsp;/&nbsp; Scroll · zoom &nbsp;/&nbsp; 1–7 · monuments &nbsp;/&nbsp; Space · play chronicle</div>
 
 <aside id="panel" aria-live="polite">
+  <div class="p-handle" aria-hidden="true"></div>
   <div class="p-brand mono">Presented by ChittorTech</div>
-  <div class="p-top"><span class="mono" id="pIdx">01 / 07</span><button class="p-close" id="pClose" title="Close panel (Esc)" aria-label="Close">×</button></div>
+  <div class="p-top"><span class="mono" id="pIdx">01 / 07</span><button class="p-close" id="pClose" title="Close (Esc)" aria-label="Close">×</button></div>
   <h2 class="p-title" id="pTitle">—</h2>
   <div class="p-tag" id="pTag">—</div>
   <p class="p-desc" id="pDesc"></p>
@@ -573,43 +614,10 @@ body.presenting #presentLogo { display: flex; }
   <ul class="p-feats" id="pFeats"></ul>
   <div class="p-dyk"><b class="mono">Did you know</b><span id="pDyk"></span></div>
   <div class="p-nav">
-    <button id="pPrev" title="Previous monument">← Prev</button>
-    <button id="pNext" title="Next monument">Next →</button>
+    <button id="pPrev">← Prev</button>
+    <button id="pNext">Next →</button>
   </div>
 </aside>
-
-<div id="spacer"></div>
-<section id="story" aria-label="Guided Story">
-  <article class="chap" data-ch="0">
-    <div class="s-card">
-      <div class="mono">Chapter 01 / 04</div>
-      <h2>Hill &amp; Fortified Walls</h2>
-      <p>Chittorgarh Fort crowns a long, steep-sided rocky plateau rising above the plains. Stepped stone terraces, thick curtain walls with crenellated parapets, and seven sequential gateways guard the uphill approach from Padan Pol to Ram Pol.</p>
-    </div>
-  </article>
-  <article class="chap" data-ch="1">
-    <div class="s-card">
-      <div class="mono">Chapter 02 / 04</div>
-      <h2>The Twin Towers</h2>
-      <p>Two sandstone towers define the skyline: the nine-storey Vijay Stambh at the heart of the plateau with its projecting balcony rings, and the slimmer seven-storey Kirti Stambh to the north crowned by an open pillared chhatri.</p>
-    </div>
-  </article>
-  <article class="chap" data-ch="2">
-    <div class="s-card">
-      <div class="mono">Chapter 03 / 04</div>
-      <h2>The Royal Palaces</h2>
-      <p>Inside the ramparts, Rana Kumbha Palace spreads across stepped levels with projecting jharokha balconies and a central courtyard, while Padmini Palace sits beside a calm southern water body with stone steps descending to the edge.</p>
-    </div>
-  </article>
-  <article class="chap" data-ch="3">
-    <div class="s-card">
-      <div class="mono">Chapter 04 / 04</div>
-      <h2>Water &amp; Temples</h2>
-      <p>Perennial water tanks such as Gaumukh Reservoir—with stone steps on all sides and a cliffside spout—sustained the fort alongside sanctuaries like Kalika Mata Temple, whose curved shikhara rises above a walled courtyard.</p>
-    </div>
-  </article>
-</section>
-<footer class="site-foot mono">Made by ChittorTech · Chittorgarh, Rajasthan</footer>
 
 <div id="presentLogo">
   <img src="chittortech-logo.png" alt="ChittorTech" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';">
@@ -626,13 +634,14 @@ body.presenting #presentLogo { display: flex; }
 <div id="chrCaption" aria-live="polite">
   <div class="chr-meta mono">
     <span id="chrYear">—</span>
-    <span class="chr-badge" id="chrConf">Documented</span>
+    <span class="conf-pill" id="chrConf">Documented</span>
   </div>
+  <div class="unesco-pill mono">UNESCO World Heritage Site · Hill Forts of Rajasthan (2013)</div>
   <h3 id="chrTitle">—</h3>
   <p id="chrText"></p>
 </div>
 
-<div id="chronicleBar" role="region" aria-label="History Chronicle Timeline">
+<div id="chronicleBar" role="region" aria-label="Chronicle Timeline">
   <div class="chr-ctrl">
     <button class="chr-btn" id="chrPrev" title="Previous chapter (Left Arrow)">←</button>
     <button class="chr-btn on" id="chrPlay" title="Play / Pause (Space)">Play</button>
@@ -643,6 +652,10 @@ body.presenting #presentLogo { display: flex; }
   <div class="chr-dots" id="chrDots"></div>
 </div>
 
+<div id="spacer"></div>
+<section id="story" aria-label="Scroll Story"></section>
+<footer class="site-foot mono">Made by ChittorTech · Chittorgarh, Rajasthan</footer>
+
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -650,54 +663,42 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 if (window.gsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
-const IS_MOBILE = matchMedia('(max-width: 900px)').matches || /Mobi|Android/i.test(navigator.userAgent);
-const canvas = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-const DPR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2);
-renderer.setPixelRatio(DPR);
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.shadowMap.autoUpdate = false;
+/* ============================================================================
+   CONFIG
+   ============================================================================ */
+const CONFIG = {
+  isMobile: matchMedia('(max-width: 900px)').matches || /Mobi|Android/i.test(navigator.userAgent),
+  reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  chapterSec: 9,
+  gateCurveSec: 14,
+  dayBg: '#F4F0E8',
+  nightBg: '#172036'
+};
+const DPR = Math.min(window.devicePixelRatio || 1, CONFIG.isMobile ? 1.5 : 2);
+const SHADOW_RES = CONFIG.isMobile ? 1024 : 2048;
+const TAU = Math.PI * 2;
+const HP = Math.PI / 2;
 
-const scene = new THREE.Scene();
-const PAPER = new THREE.Color('#F4F0E8');
-const NAVY = new THREE.Color('#172036');
-scene.background = PAPER.clone();
-scene.fog = new THREE.Fog(PAPER.clone(), 175, 440);
+/* ============================================================================
+   STATE
+   ============================================================================ */
+const STATE = {
+  chapterIdx: 0,
+  mode: 'explore', // 'explore' | 'chronicle' | 'present'
+  theme: 'day',    // 'day' | 'night'
+  sound: false,
+  reducedMotion: CONFIG.reducedMotion,
+  lowPerf: false,
+  playing: false,
+  selectedId: null,
+  hoveredId: null
+};
 
-const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 1800);
-const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.rotateSpeed = 0.6;
-controls.zoomSpeed = 0.9;
-controls.panSpeed = 0.8;
-controls.screenSpacePanning = false;
-controls.minPolarAngle = 0.28;
-controls.maxPolarAngle = 1.24;
-controls.minDistance = 18;
-controls.maxDistance = 320;
-controls.autoRotate = true;
-controls.autoRotateSpeed = 0.42;
-controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+const $ = (id) => document.getElementById(id);
 
-// Warm late-afternoon sunlight + sky bounce hemisphere light
-const hemi = new THREE.HemisphereLight(0xFFFDF5, 0xC9B49A, 1.15);
-scene.add(hemi);
-
-const sun = new THREE.DirectionalLight(0xFFE5BF, 2.2);
-sun.position.set(-62, 74, 68);
-sun.target.position.set(0, 4, 0);
-sun.castShadow = true;
-const SH = IS_MOBILE ? 1024 : 2048;
-sun.shadow.mapSize.set(SH, SH);
-Object.assign(sun.shadow.camera, { left: -74, right: 74, top: 74, bottom: -74, near: 15, far: 260 });
-sun.shadow.bias = -0.0004;
-sun.shadow.normalBias = 0.04;
-scene.add(sun, sun.target);
-
-/* ---------------- Runtime Procedural Stone Texture & Contact Shadow Texture ---------------- */
+/* ============================================================================
+   TEXTURES (Procedural Canvas Stone, Contact Shadow, Gate Plaques)
+   ============================================================================ */
 function makeStoneTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -705,21 +706,16 @@ function makeStoneTexture() {
   ctx.fillStyle = '#EFE7D8';
   ctx.fillRect(0, 0, 256, 256);
 
-  // Layered warm sandstone noise
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 950; i++) {
     const x = Math.random() * 256, y = Math.random() * 256, w = 8 + Math.random() * 22, h = 4 + Math.random() * 10;
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(227,203,160,0.22)' : i % 3 === 1 ? 'rgba(168,143,116,0.18)' : 'rgba(255,253,247,0.18)';
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(227,203,160,0.24)' : i % 3 === 1 ? 'rgba(168,143,116,0.20)' : 'rgba(255,253,247,0.18)';
     ctx.fillRect(x, y, w, h);
   }
-  // Horizontal stone course lines
   for (let y = 0; y < 256; y += 16) {
-    ctx.fillStyle = 'rgba(90, 74, 56, 0.16)';
+    ctx.fillStyle = 'rgba(90, 74, 56, 0.18)';
     ctx.fillRect(0, y, 256, 1.5);
-    for (let x = (y % 32 === 0 ? 0 : 16); x < 256; x += 32) {
-      ctx.fillRect(x, y, 1.2, 16);
-    }
+    for (let x = (y % 32 === 0 ? 0 : 16); x < 256; x += 32) ctx.fillRect(x, y, 1.2, 16);
   }
-  // Small dark weathering pits
   for (let i = 0; i < 420; i++) {
     ctx.fillStyle = 'rgba(41, 41, 41, 0.14)';
     ctx.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
@@ -730,25 +726,76 @@ function makeStoneTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-const stoneTex = makeStoneTexture();
 
 function makeContactShadowTex() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
-  g.addColorStop(0, 'rgba(38, 28, 18, 0.42)');
+  g.addColorStop(0, 'rgba(38, 28, 18, 0.44)');
   g.addColorStop(0.55, 'rgba(38, 28, 18, 0.16)');
   g.addColorStop(1, 'rgba(38, 28, 18, 0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
+
+function makePlaqueTex(name) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#E3CBA0';
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.strokeStyle = '#6A5642';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 248, 56);
+  ctx.fillStyle = '#292929';
+  ctx.font = 'bold 26px "Inter Tight", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(name, 128, 33);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const stoneTex = makeStoneTexture();
 const contactShadowTex = makeContactShadowTex();
 
-/* ---------------- Materials, Sky Dome & Palette ---------------- */
+/* ============================================================================
+   MATERIALS (Core Setup, Palette, Sky, Shader Patches)
+   ============================================================================ */
+const canvas = $('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(DPR);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+
+const scene = new THREE.Scene();
+const PAPER = new THREE.Color(CONFIG.dayBg);
+const NAVY = new THREE.Color(CONFIG.nightBg);
+scene.background = PAPER.clone();
+scene.fog = new THREE.Fog(PAPER.clone(), 175, 440);
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 1800);
+const hemi = new THREE.HemisphereLight(0xFFFDF5, 0xC9B49A, 1.15);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xFFE5BF, 2.2);
+sun.position.set(-62, 74, 68);
+sun.target.position.set(0, 4, 0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(SHADOW_RES, SHADOW_RES);
+Object.assign(sun.shadow.camera, { left: -74, right: 74, top: 74, bottom: -74, near: 15, far: 260 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.04;
+scene.add(sun, sun.target);
+
 const uNight = { value: 0 };
 const uTime = { value: 0 };
+const uDimBase = { value: 1.0 };
 
 const PAL = {
   sand: ['#E3CBA0', '#4A5570'],
@@ -765,16 +812,9 @@ const PAL = {
   glow: ['#E3CBA0', '#6B5C4E', '#FFC870'],
   cloud: ['#FFFDF7', '#354363']
 };
-
-const toRGB = (hex) => {
-  const c = new THREE.Color(hex);
-  return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)];
-};
+const toRGB = (hex) => { const c = new THREE.Color(hex); return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)]; };
 const COL = {};
-for (const k in PAL) {
-  const [d, n, g] = PAL[k];
-  COL[k] = { d: toRGB(d), n: toRGB(n), g: g ? toRGB(g) : [0, 0, 0] };
-}
+for (const k in PAL) { const [d, n, g] = PAL[k]; COL[k] = { d: toRGB(d), n: toRGB(n), g: g ? toRGB(g) : [0, 0, 0] }; }
 
 function makeStoneMat(dimRef) {
   const m = new THREE.MeshStandardMaterial({
@@ -790,20 +830,15 @@ function makeStoneMat(dimRef) {
     s.uniforms.uNight = uNight;
     s.uniforms.uDim = dimRef;
     s.vertexShader = 'attribute vec3 colorNight;\nattribute vec3 glow;\nuniform float uNight;\nvarying vec3 vGlow;\n' +
-      s.vertexShader.replace(
-        '#include <color_vertex>',
-        THREE.ShaderChunk.color_vertex.replace('vColor *= color;', 'vColor *= mix(color, colorNight, uNight);') + '\nvGlow = glow * uNight;'
-      );
+      s.vertexShader.replace('#include <color_vertex>', THREE.ShaderChunk.color_vertex.replace('vColor *= color;', 'vColor *= mix(color, colorNight, uNight);') + '\nvGlow = glow * uNight;');
     s.fragmentShader = 'varying vec3 vGlow;\nuniform float uDim;\n' +
       s.fragmentShader
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;')
         .replace('#include <opaque_fragment>', 'outgoingLight *= uDim;\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'chittor-stone-std';
+  m.customProgramCacheKey = () => 'chittor-stone-v3';
   return m;
 }
-
-const uDimBase = { value: 1.0 };
 const stoneMat = makeStoneMat(uDimBase);
 
 const skyMat = new THREE.ShaderMaterial({
@@ -824,66 +859,57 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(520, 20, 12), skyMat));
 
 const LINE_DAY = new THREE.Color('#292929');
 const LINE_NIGHT = new THREE.Color('#A9BEE6');
-const lineMat = new THREE.LineBasicMaterial({ color: LINE_DAY.clone(), transparent: true, opacity: 0.55 });
+const lineMat = new THREE.LineBasicMaterial({ color: LINE_DAY.clone(), transparent: true, opacity: 0.52 });
 
 const instMats = [];
-function makeInstMat() {
+function makeInstMat(sway = 0) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.02 });
+  if (sway > 0) {
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uTime = uTime;
+      s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>',
+        `vec3 transformed = position;\n#ifdef USE_INSTANCING\n vec3 _ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);\n transformed.x += sin(uTime * 1.2 + _ip.x * 0.4 + _ip.z * 0.3) * ${sway.toFixed(3)} * max(position.y + 0.5, 0.0);\n#endif`);
+    };
+    m.customProgramCacheKey = () => 'sway-' + sway;
+  }
   instMats.push(m);
   return m;
 }
 
-/* ---------------- RNG, AO Vertex Coloring & Builder ---------------- */
+/* ============================================================================
+   BUILDERS (RNG, Geometry Helpers, Terrain, Walls, 7 Monuments, Interior)
+   ============================================================================ */
 let seed = 8821;
 function rnd() {
-  seed |= 0;
-  seed = (seed + 0x6D2B79F5) | 0;
+  seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 const R = (a, b) => a + (b - a) * rnd();
 const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
-const TAU = Math.PI * 2;
-const HP = Math.PI / 2;
 
 const GEO = { box: new THREE.BoxGeometry(1, 1, 1) };
-const cylCache = {};
+const cylCache = {}, coneCache = {};
 const cyl = (seg = 10) => cylCache[seg] || (cylCache[seg] = new THREE.CylinderGeometry(0.5, 0.5, 1, seg));
-const coneCache = {};
 const cone = (seg = 8) => coneCache[seg] || (coneCache[seg] = new THREE.ConeGeometry(0.5, 1, seg));
 
 const _o = new THREE.Object3D();
 function mat4(x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, rx = 0, rz = 0) {
-  _o.position.set(x, y, z);
-  _o.rotation.set(rx, ry, rz);
-  _o.scale.set(sx, sy, sz);
-  _o.updateMatrix();
+  _o.position.set(x, y, z); _o.rotation.set(rx, ry, rz); _o.scale.set(sx, sy, sz); _o.updateMatrix();
   return _o.matrix.clone();
 }
 
-// Baked vertical & corner ambient-occlusion darkening in vertex colors
 function colorize(geo, key) {
   const c = COL[key] || COL.fort;
-  const pos = geo.attributes.position;
-  const n = pos.count;
+  const pos = geo.attributes.position, n = pos.count;
   geo.computeBoundingBox();
-  const minY = geo.boundingBox.min.y;
-  const spanY = Math.max(0.01, geo.boundingBox.max.y - minY);
-
-  const aD = new Uint8Array(n * 3);
-  const aN = new Uint8Array(n * 3);
-  const aG = new Uint8Array(n * 3);
-
+  const minY = geo.boundingBox.min.y, spanY = Math.max(0.01, geo.boundingBox.max.y - minY);
+  const aD = new Uint8Array(n * 3), aN = new Uint8Array(n * 3), aG = new Uint8Array(n * 3);
   for (let i = 0; i < n; i++) {
-    const t = THREE.MathUtils.clamp((pos.getY(i) - minY) / spanY, 0, 1);
-    const ao = 0.78 + 0.22 * t;
-    aD[i * 3] = Math.min(255, Math.round(c.d[0] * ao));
-    aD[i * 3 + 1] = Math.min(255, Math.round(c.d[1] * ao));
-    aD[i * 3 + 2] = Math.min(255, Math.round(c.d[2] * ao));
-    aN[i * 3] = Math.min(255, Math.round(c.n[0] * ao));
-    aN[i * 3 + 1] = Math.min(255, Math.round(c.n[1] * ao));
-    aN[i * 3 + 2] = Math.min(255, Math.round(c.n[2] * ao));
+    const ao = 0.78 + 0.22 * THREE.MathUtils.clamp((pos.getY(i) - minY) / spanY, 0, 1);
+    aD[i * 3] = Math.min(255, Math.round(c.d[0] * ao)); aD[i * 3 + 1] = Math.min(255, Math.round(c.d[1] * ao)); aD[i * 3 + 2] = Math.min(255, Math.round(c.d[2] * ao));
+    aN[i * 3] = Math.min(255, Math.round(c.n[0] * ao)); aN[i * 3 + 1] = Math.min(255, Math.round(c.n[1] * ao)); aN[i * 3 + 2] = Math.min(255, Math.round(c.n[2] * ao));
     aG[i * 3] = c.g[0]; aG[i * 3 + 1] = c.g[1]; aG[i * 3 + 2] = c.g[2];
   }
   geo.setAttribute('color', new THREE.BufferAttribute(aD, 3, true));
@@ -892,7 +918,7 @@ function colorize(geo, key) {
   return geo;
 }
 
-const prepCache = new Map();
+const prepCache = new Map(), edgeCache = new Map();
 function prepGeo(geo, key, cache = true) {
   const id = geo.uuid + '|' + key;
   if (cache && prepCache.has(id)) return prepCache.get(id);
@@ -900,20 +926,14 @@ function prepGeo(geo, key, cache = true) {
   if (cache) prepCache.set(id, g);
   return g;
 }
-
-const edgeCache = new Map();
 function edgesOf(geo, th = 28) {
   const id = geo.uuid + '|' + th;
   if (!edgeCache.has(id)) edgeCache.set(id, new THREE.EdgesGeometry(geo, th));
   return edgeCache.get(id);
 }
-
 function sketchLines(list, mat) {
-  let count = 0;
-  for (const e of list) count += e.attributes.position.count;
-  const out = new Float32Array(count * 3);
-  let o = 0;
-  const j = 0.01;
+  let count = 0; for (const e of list) count += e.attributes.position.count;
+  const out = new Float32Array(count * 3); let o = 0; const j = 0.01;
   for (const e of list) {
     const a = e.attributes.position.array;
     for (let i = 0; i < a.length; i += 6) {
@@ -921,9 +941,7 @@ function sketchLines(list, mat) {
       out[o++] = a[i + 3] + R(-j, j); out[o++] = a[i + 4] + R(-j, j); out[o++] = a[i + 5] + R(-j, j);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(out, 3));
-  g.computeBoundingSphere();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); g.computeBoundingSphere();
   return new THREE.LineSegments(g, mat);
 }
 
@@ -932,386 +950,214 @@ class Builder {
   add(geo, local, col, o = {}) {
     const g = prepGeo(geo, col, o.cache !== false).clone();
     g.applyMatrix4(local);
-    if (!g.attributes.uv) {
-      const n = g.attributes.position.count;
-      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-    }
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     (o.flat ? this.flat : this.cast).push(g);
-    if (o.edges !== false) {
-      const e = edgesOf(geo, o.th || 28).clone();
-      e.applyMatrix4(local);
-      this.edges.push(e);
-    }
+    if (o.edges !== false) { const e = edgesOf(geo, o.th || 28).clone(); e.applyMatrix4(local); this.edges.push(e); }
   }
-  box(x, y, z, w, h, d, col, o = {}) {
-    this.add(GEO.box, mat4(x, y + h / 2, z, w, h, d, o.ry || 0, o.rx || 0, o.rz || 0), col, o);
-  }
-  cyl(x, y, z, r, h, col, o = {}) {
-    this.add(cyl(o.seg || 10), mat4(x, y + h / 2, z, r * 2, h, r * 2, o.ry || 0), col, o);
-  }
-  cone(x, y, z, r, h, col, o = {}) {
-    this.add(cone(o.seg || 8), mat4(x, y + h / 2, z, r * 2, h, r * 2, o.ry || 0), col, o);
-  }
-  raw(geo, col, o = {}) {
-    this.add(geo, new THREE.Matrix4(), col, { cache: false, ...o });
-  }
+  box(x, y, z, w, h, d, col, o = {}) { this.add(GEO.box, mat4(x, y + h / 2, z, w, h, d, o.ry || 0, o.rx || 0, o.rz || 0), col, o); }
+  cyl(x, y, z, r, h, col, o = {}) { this.add(cyl(o.seg || 10), mat4(x, y + h / 2, z, r * 2, h, r * 2, o.ry || 0), col, o); }
+  cone(x, y, z, r, h, col, o = {}) { this.add(cone(o.seg || 8), mat4(x, y + h / 2, z, r * 2, h, r * 2, o.ry || 0), col, o); }
+  raw(geo, col, o = {}) { this.add(geo, new THREE.Matrix4(), col, { cache: false, ...o }); }
   build(parent, mat = stoneMat, lm = lineMat) {
     const res = {};
-    if (this.cast.length) {
-      const m = new THREE.Mesh(mergeGeometries(this.cast, false), mat);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      parent.add(m);
-      res.mesh = m;
-    }
-    if (this.flat.length) {
-      const m = new THREE.Mesh(mergeGeometries(this.flat, false), mat);
-      m.receiveShadow = true;
-      parent.add(m);
-      res.flat = m;
-    }
-    if (this.edges.length) {
-      res.lines = sketchLines(this.edges, lm);
-      parent.add(res.lines);
-    }
+    if (this.cast.length) { const m = new THREE.Mesh(mergeGeometries(this.cast, false), mat); m.castShadow = m.receiveShadow = true; parent.add(m); res.mesh = m; }
+    if (this.flat.length) { const m = new THREE.Mesh(mergeGeometries(this.flat, false), mat); m.receiveShadow = true; parent.add(m); res.flat = m; }
+    if (this.edges.length) { res.lines = sketchLines(this.edges, lm); parent.add(res.lines); }
     this.cast = []; this.flat = []; this.edges = [];
     return res;
   }
 }
 
-/* ---------------- Custom Geometry Helpers ---------------- */
 function slab(pts, y, depth) {
   const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
   const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 8 });
-  g.rotateX(-HP);
-  g.translate(0, y, 0);
-  return g;
+  g.rotateX(-HP); g.translate(0, y, 0); return g;
 }
-
-function makeArchGateGeo(w, h, depth) {
+function makeArchGateGeo(w, h, depth, pointed = false) {
   const hw = w / 2, aw = w * 0.42, ah = h * 0.62;
   const s = new THREE.Shape();
-  s.moveTo(-hw, 0); s.lineTo(-aw / 2, 0); s.lineTo(-aw / 2, ah * 0.65);
-  s.absarc(0, ah * 0.65, aw / 2, Math.PI, 0, true);
+  s.moveTo(-hw, 0); s.lineTo(-aw / 2, 0); s.lineTo(-aw / 2, ah * 0.62);
+  if (pointed) { s.quadraticCurveTo(-aw * 0.22, ah * 0.96, 0, ah * 1.06); s.quadraticCurveTo(aw * 0.22, ah * 0.96, aw / 2, ah * 0.62); }
+  else { s.absarc(0, ah * 0.62, aw / 2, Math.PI, 0, true); }
   s.lineTo(aw / 2, 0); s.lineTo(hw, 0); s.lineTo(hw, h); s.lineTo(-hw, h); s.closePath();
   const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 8 });
-  g.translate(0, 0, -depth / 2);
-  return g;
+  g.translate(0, 0, -depth / 2); return g;
 }
-
 function makeDomeGeo(r, h) {
-  const pts = [];
-  for (let i = 0; i <= 8; i++) {
-    const a = (i / 8) * HP;
-    pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * h));
-  }
+  const pts = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * HP; pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * h)); }
   return new THREE.LatheGeometry(pts, 12);
 }
 
-/* ---------------- 7 Main Monuments Data (Explicitly Mapped + Camera Angles) ---------------- */
+/* Monument metadata matching exact required IDs */
 const MONUMENTS = [
-  {
-    id: 'seven-gates', // Pin 1 -> Western uphill zigzag gates (Padan Pol to Ram Pol)
-    name: 'Seven Gates (Pols)',
-    c: [-23, 5], yPin: 8.5,
-    cam: { target: [-22, 4.5, 5], r: 36, phi: 0.92, theta: -0.9 },
-    tagline: 'A winding uphill approach guarded by seven stone gateways',
-    intro: 'The western ascent to Chittorgarh Fort climbs through seven fortified gateways: Padan Pol, Bhairon Pol, Hanuman Pol, Ganesh Pol, Jodla Pol, Lakhota Pol, and Ram Pol. Each portal turns the approach road beneath guard towers and crenellated parapets.',
-    features: [
-      ['Seven sequential Pols', 'Padan, Bhairon, Hanuman, Ganesh, Jodla, Lakhota, and Ram Pol along the ridge.'],
-      ['Arched portals', 'Deep stone archways crowned with guardrooms and battlements.'],
-      ['Stepped ramp', 'A visible zigzagging path that slows uphill movement.']
-    ],
-    dyk: 'The seven-gate sequence spans roughly 1.5 km (approximate) of winding climb up the western slope.'
-  },
-  {
-    id: 'vijay-stambh', // Pin 2 -> Tallest 9-storey Victory Tower at center (0, 0)
-    name: 'Vijay Stambh',
-    c: [0, 0], yPin: 23.5,
-    cam: { target: [0, 12.0, 0], r: 32, phi: 0.88, theta: 0.65 },
-    tagline: 'Nine-storey Victory Tower crowning the centre of the fort',
-    intro: 'Commissioned in the 15th century by Maharana Kumbha, Vijay Stambh is the tallest monument on the plateau. Nine stacked storeys taper upward with projecting balcony rings, vertical pilasters, and a crowned top pavilion.',
-    features: [
-      ['Nine stacked storeys', 'Distinct sculpted tiers narrowing toward the upper lantern.'],
-      ['Balcony rings', 'Projecting ring ledges wrapping every tier of the shaft.'],
-      ['Crowned pavilion', 'An open top chhatri and finial overlooking the entire fort.']
-    ],
-    dyk: 'Standing approximately 37 metres tall, it has narrow internal stairs climbing through all nine levels.'
-  },
-  {
-    id: 'kirti-stambh', // Pin 3 -> Slimmer 7-storey Jain tower on north ridge (-2, -18)
-    name: 'Kirti Stambh',
-    c: [-2, -18], yPin: 16.5,
-    cam: { target: [-2, 9.0, -18], r: 28, phi: 0.88, theta: 0.55 },
+  { id: 'seven-gates', name: 'Seven Gates (Pols)', c: [-23, 5], yPin: 8.8, cam: { target: [-22, 4.5, 5], r: 36, phi: 0.9, theta: -0.95 },
+    tagline: 'Seven fortified gateways climbing the western ridge',
+    intro: 'The western ascent to Chittorgarh Fort winds through seven sequential gateways: Padan Pol, Bhairon Pol, Hanuman Pol, Ganesh Pol, Jodla Pol, Lakhota Pol, and Ram Pol. Each portal narrows the road beneath guardrooms and crenellated parapets.',
+    features: [['Seven sequential Pols', 'Padan, Bhairon, Hanuman, Ganesh, Jodla, Lakhota, and Ram Pol.'], ['Varied archways', 'Round and pointed stone arches with flanking pillars.'], ['Zigzag approach', 'Stepped stone path climbing the rocky western slope.']],
+    dyk: 'The seven-gate sequence covers roughly 1.5 km (approximate) of winding ascent.' },
+  { id: 'vijay-stambh', name: 'Vijay Stambh', c: [0, 0], yPin: 23.5, cam: { target: [0, 12, 0], r: 32, phi: 0.88, theta: 0.65 },
+    tagline: 'Nine-storey Tower of Victory crowning the fort centre',
+    intro: 'Commissioned under Rana Kumbha in the 1440s (approximate), Vijay Stambh is the tallest structure in Chittorgarh Fort. Nine tapering storeys rise with projecting balcony rings, pilasters, recessed windows, and a domed top pavilion.',
+    features: [['Nine tapering storeys', 'Alternating sandstone bands narrowing toward the top.'], ['Projecting balconies', 'Continuous ring ledges wrapping each storey.'], ['Crowned pavilion', 'Shaded top chhatri with a dome and finial.']],
+    dyk: 'Standing approximately 37 metres tall, it contains narrow internal stairs climbing all nine tiers.' },
+  { id: 'kirti-stambh', name: 'Kirti Stambh', c: [-2, -18], yPin: 16.5, cam: { target: [-2, 9, -18], r: 28, phi: 0.88, theta: 0.55 },
     tagline: 'Slimmer seven-storey Jain tower on the northern ridge',
-    intro: 'Older and noticeably slimmer than Vijay Stambh, Kirti Stambh rises near the northern end of the plateau. Its narrower base, fine horizontal bands, and Jain-style spire crown honour the first Tirthankara, Adinatha.',
-    features: [
-      ['Narrower 7-storey shaft', 'Visibly slimmer proportions with fine horizontal bands.'],
-      ['Jain-style crown', 'Open pillared chhatri and stepped spire at the summit.'],
-      ['Northern ridge site', 'Positioned near the Jain temple precinct on the upper plateau.']
-    ],
-    dyk: 'Built around the 12th century (approximate), it predates Vijay Stambh by more than two hundred years.'
-  },
-  {
-    id: 'rana-kumbha-palace', // Pin 4 -> Long multi-level courtyard palace (-9, -10)
-    name: 'Rana Kumbha Palace',
-    c: [-9, -10], yPin: 11.2,
-    cam: { target: [-9, 6.8, -10], r: 32, phi: 0.86, theta: -0.85 },
-    tagline: 'Multi-level royal residence with jharokhas and open courtyard',
-    intro: 'Rana Kumbha Palace spans a broad footprint inside the western ramparts. Multi-level wings with stepped roof lines, rows of arched windows, and projecting jharokha balconies surround a central courtyard pavilion.',
-    features: [
-      ['Stepped roof lines', 'Low multi-level sandstone halls with rooftop chhatris.'],
-      ['Projecting jharokhas', 'Ornate overhanging balconies supported on carved stone brackets.'],
-      ['Central courtyard', 'An open court anchored by a small pillared pavilion.']
-    ],
-    dyk: 'Much of the surviving palace dates to 15th-century expansions under Maharana Kumbha (approximate).'
-  },
-  {
-    id: 'padmini-palace', // Pin 5 -> Lakeside palace & ghat on south plateau (-4, 18)
-    name: 'Padmini Palace',
-    c: [-4, 18], yPin: 11.0,
-    cam: { target: [-2, 6.5, 18], r: 30, phi: 0.88, theta: 0.7 },
-    tagline: 'Lakeside palace with a canopy roof and stepped water ghat',
-    intro: 'Set on the edge of a calm southern water tank, Padmini Palace pairs a white-plastered courtyard residence with a waterfront pavilion. Broad stone steps descend directly from the terrace to the water.',
-    features: [
-      ['Canopy roof', 'A wide overhanging roof shading the upper palace terrace.'],
-      ['Stepped ghat', 'Stone steps descending cleanly to the water’s edge.'],
-      ['Water pavilion', 'A small detached pavilion standing beside the reservoir.']
-    ],
-    dyk: 'The pale plastered pavilions visible today reflect 19th-century restoration on an older lakeside site (approximate).'
-  },
-  {
-    id: 'gaumukh-reservoir', // Pin 6 -> Round stepped tank at foot of east cliff (14, 12)
-    name: 'Gaumukh Reservoir',
-    c: [14, 12], yPin: 7.5,
-    cam: { target: [14, 2.5, 12], r: 28, phi: 0.82, theta: 1.05 },
-    tagline: 'Round stepped tank fed by a cliffside spring spout',
-    intro: 'Gaumukh Reservoir is one of the fort’s enduring engineered water bodies, nestled at the foot of the eastern terrace. Concentric stone steps ring the round tank while a carved wall spout feeds fresh spring water.',
-    features: [
-      ['Round stepped tank', 'Concentric stone steps descending on all sides.'],
-      ['Wall spout outlet', 'A projecting stone spout channelled from the cliff wall.'],
-      ['Animated water', 'Rippling surface reflecting day and night lighting.']
-    ],
-    dyk: 'Chittorgarh Fort historically relied on dozens of stepwells and tanks—often cited as over 80 (approximate)—to store water.'
-  },
-  {
-    id: 'kalika-mata-temple', // Pin 7 -> Raised temple with curved lathe shikhara (5, 9)
-    name: 'Kalika Mata Temple',
-    c: [5, 9], yPin: 12.2,
-    cam: { target: [5, 7.5, 9], r: 26, phi: 0.88, theta: 0.8 },
-    tagline: 'Raised temple with a multi-curve lathe shikhara and courtyard',
-    intro: 'Built on an elevated stone plinth south of Vijay Stambh, Kalika Mata Temple combines a pillared mandapa hall with a sculpted multi-curve shikhara spire. A low stone courtyard wall encloses the sanctuary.',
-    features: [
-      ['Multi-curve shikhara', 'Stacked lathe spire tapering into a ribbed amalaka and finial.'],
-      ['Pillared mandapa', 'A stepped entrance hall leading into the main sanctum.'],
-      ['Raised courtyard', 'Elevated plinth and perimeter wall framing the temple.']
-    ],
-    dyk: 'Originally built around the 8th century as a Sun temple (approximate), it was later rededicated to Kalika Mata.'
-  }
+    intro: 'Visibly slimmer and older than Vijay Stambh, Kirti Stambh stands near the northern end of the plateau. Its narrower base, fine horizontal bands, and Jain-style spire crown are traditionally linked to a 12th-century merchant patron.',
+    features: [['Slimmer 7-storey form', 'Narrower base with closely spaced horizontal bands.'], ['Small balconies', 'Subtle projecting ledges around the shaft.'], ['Jain shikhara crown', 'Open pillared top and stepped spire with finial.']],
+    dyk: 'Traditionally dated around the 12th century (approximate / tradition).' },
+  { id: 'rana-kumbha-palace', name: 'Rana Kumbha Palace', c: [-9, -10], yPin: 11.4, cam: { target: [-9, 6.8, -10], r: 32, phi: 0.86, theta: -0.85 },
+    tagline: 'Long multi-level royal palace with jharokhas and courtyard',
+    intro: 'Rana Kumbha Palace is a broad, low-slung royal complex inside the western ramparts. Two to three stepped levels with corner chhatris, rows of windows, and projecting jharokha balconies surround an open courtyard pavilion.',
+    features: [['Stepped multi-level wings', 'Flat-roofed sandstone halls with corner chhatri domes.'], ['Projecting jharokhas', 'Four overhanging balconies with carved corbel brackets.'], ['Central courtyard', 'Open court anchored by a small pillared pavilion.']],
+    dyk: 'Associated with 15th-century expansions under Rana Kumbha (approximate).' },
+  { id: 'padmini-palace', name: 'Padmini Palace', c: [-4, 18], yPin: 11.0, cam: { target: [-2, 6.5, 18], r: 30, phi: 0.88, theta: 0.7 },
+    tagline: 'Lakeside palace with canopy roof and stepped water ghat',
+    intro: 'Set beside a calm southern water pool, Padmini Palace pairs a canopy-roofed platform residence with a low pavilion at the water’s edge. Broad stone steps descend directly into the pool.',
+    features: [['Canopy roof', 'Wide overhanging roof shading the raised palace platform.'], ['Stepped stone ghat', 'Broad steps leading down to the reservoir pool.'], ['Waterfront pavilion', 'Low domed pavilion standing at the water’s edge.']],
+    dyk: 'While the site and 19th-century restoration are documented, the Padmini narrative is tradition/legend.' },
+  { id: 'gaumukh-reservoir', name: 'Gaumukh Reservoir', c: [14, 12], yPin: 7.5, cam: { target: [14, 2.5, 12], r: 28, phi: 0.82, theta: 1.05 },
+    tagline: 'Stepped sacred tank fed by a cliffside gaumukh spout',
+    intro: 'Cut into the rocky terrace near the eastern edge, Gaumukh Reservoir is lined with concentric stone steps on all sides. A carved spout (gaumukh) on one wall releases a steady stream of spring water into the tank.',
+    features: [['Stepped stone basin', 'Concentric stone steps descending on all sides.'], ['Gaumukh spout', 'Wall outlet releasing an animated stream of water.'], ['Shrine pavilion', 'Small sandstone shrine overlooking the tank rim.']],
+    dyk: 'The fort relied on dozens of tanks and stepwells—often cited as over 80 (approximate)—for water security.' },
+  { id: 'kalika-mata-temple', name: 'Kalika Mata Temple', c: [5, 9], yPin: 12.2, cam: { target: [5, 7.5, 9], r: 26, phi: 0.88, theta: 0.8 },
+    tagline: 'Raised temple with pillared mandapa and curved shikhara',
+    intro: 'Standing on an elevated plinth south of Vijay Stambh, Kalika Mata Temple features a pillared mandapa entrance hall and a multi-curve shikhara built from stacked lathe segments, crowned by an amalaka disc and finial.',
+    features: [['Pillared mandapa', 'Rectangular entrance hall supported by stone columns.'], ['Multi-curve shikhara', 'Stacked lathe spire with ribbed bands and amalaka finial.'], ['Walled courtyard', 'Low perimeter stone wall framing the raised plinth.']],
+    dyk: 'Originally built around the 8th century as a Sun temple (approximate), later rededicated to Kalika Mata.' }
 ];
 
 const M_BY_ID = {};
-MONUMENTS.forEach((m, i) => {
-  m.i = i;
-  m.dim = { value: 1.0 };
-  m.mat = makeStoneMat(m.dim);
-  M_BY_ID[m.id] = m;
-});
+MONUMENTS.forEach((m, i) => { m.i = i; m.dim = { value: 1.0 }; m.mat = makeStoneMat(m.dim); M_BY_ID[m.id] = m; });
 
-/* ---------------- GATES (traditional names, verify with ASI) ---------------- */
 const GATES = [
-  { name: 'Padan Pol',   posDesc: 'First gate at the foot of the western approach road',      x: -31, y: 0.0, z: 14, ry: 0.2 },
-  { name: 'Bhairon Pol', posDesc: 'Second gate above the lower bend of the ascent',           x: -27, y: 0.9, z: 10, ry: -0.3 },
-  { name: 'Hanuman Pol', posDesc: 'Third gate mid-way up the western slope',                  x: -25, y: 1.8, z: 4,  ry: 0.1 },
-  { name: 'Ganesh Pol',  posDesc: 'Fourth gate turning the approach along the slope',         x: -22, y: 2.6, z: -2, ry: -0.25 },
-  { name: 'Jodla Pol',   posDesc: 'Fifth gate on the upper switchback',                       x: -20, y: 3.3, z: 3,  ry: 0.3 },
-  { name: 'Lakhota Pol', posDesc: 'Sixth gate just below the summit wall',                    x: -19, y: 4.0, z: 8,  ry: -0.1 },
-  { name: 'Ram Pol',     posDesc: 'Seventh and main summit gate entering the fort plateau',   x: -17, y: 4.8, z: 0,  ry: HP }
+  { name: 'Padan Pol',   posDesc: 'First gate at the foot of the western approach road',    x: -32, y: 0.0, z: 15, ry: 0.25,  w: 3.8, h: 3.1, pointed: false, roof: 'flat' },
+  { name: 'Bhairon Pol', posDesc: 'Second gate above the lower bend of the ascent',         x: -28, y: 0.9, z: 10, ry: -0.28, w: 3.4, h: 2.8, pointed: true,  roof: 'parapet' },
+  { name: 'Hanuman Pol', posDesc: 'Third gate mid-way up the western slope',                x: -25, y: 1.8, z: 4,  ry: 0.14,  w: 3.5, h: 3.0, pointed: false, roof: 'parapet' },
+  { name: 'Ganesh Pol',  posDesc: 'Fourth gate turning the approach along the slope',       x: -22, y: 2.6, z: -2, ry: -0.22, w: 3.2, h: 2.7, pointed: true,  roof: 'flat' },
+  { name: 'Jodla Pol',   posDesc: 'Fifth gate on the upper switchback',                     x: -20, y: 3.3, z: 3,  ry: 0.32,  w: 3.1, h: 2.6, pointed: false, roof: 'parapet' },
+  { name: 'Lakhota Pol', posDesc: 'Sixth gate just below the summit wall',                  x: -19, y: 4.0, z: 8,  ry: -0.12, w: 3.3, h: 2.9, pointed: true,  roof: 'parapet' },
+  { name: 'Ram Pol',     posDesc: 'Seventh and main summit gate entering the fort plateau', x: -17, y: 4.8, z: 0,  ry: HP,    w: 4.0, h: 3.4, pointed: true,  roof: 'dome' }
 ];
+const gateCurve = new THREE.CatmullRomCurve3(GATES.map(g => new THREE.Vector3(g.x, g.y + 1.2, g.z)));
 
-/* ---------------- CHRONICLE DATA ---------------- */
-const CHRONICLE = [
-  { id: 'hill-settlement', year: 'Early era', title: 'Hill and early settlement', target: 'gaumukh-reservoir', confidence: 'documented', label: 'Tradition', caption: 'Chittorgarh rises on an elongated rocky hill supplied by natural springs and tanks. Documented topography and waterworks sit alongside early founding traditions.' },
-  { id: 'mori-legend', year: 'c. 7th century (approx.)', title: 'Legendary founding', target: 'seven-gates', confidence: 'legend', label: 'Legend', gateSeq: true, caption: 'Traditional accounts link the fort’s earliest ramparts to the Mori rulers before Mewar’s rise. Seven sequential gateways guard the steep western approach.' },
-  { id: 'guhil-sisodia', year: 'c. 8th–14th c. (approx.)', title: 'Guhil and Sisodia rule', target: 'wide', confidence: 'documented', label: 'Approximate date', caption: 'Under the Guhila and later Sisodia dynasties, the hilltop plateau grew into the principal seat of the Mewar kingdom.' },
-  { id: 'kirti-stambh-era', year: 'c. 12th century (approx.)', title: 'Kirti Stambh', target: 'kirti-stambh', confidence: 'tradition', label: 'Tradition · Approx. date', caption: 'This slimmer seven-storey Jain tower on the northern ridge is traditionally linked to a 12th-century merchant patron honoring Adinatha.' },
-  { id: 'siege-1303', year: '1303', title: 'Siege of 1303', target: 'padmini-palace', confidence: 'documented', label: 'Legend (Padmini story)', caption: 'Alauddin Khalji besieged and captured Chittorgarh in 1303 before Mewar later recovered the fort. Later literary accounts weave the legend of Queen Padmini around this event.' },
-  { id: 'vijay-stambh-era', year: '1440s (approx.)', title: 'Vijay Stambh', target: 'vijay-stambh', confidence: 'documented', label: 'Approximate date', caption: 'Commissioned under Rana Kumbha in the 1440s to commemorate a regional victory, the nine-storey tower became the fort’s tallest landmark.' },
-  { id: 'rana-kumbha-era', year: '15th century', title: 'Rana Kumbha Palace & temples', target: 'rana-kumbha-palace', confidence: 'documented', label: '', caption: 'During Rana Kumbha’s reign, the royal court flourished inside the ramparts. Courtyard palaces, stepwells, and temple complexes expanded across the plateau.' },
-  { id: 'padmini-palace-era', year: 'Tradition & 19th c.', title: 'Padmini Palace and the lake', target: 'padmini-palace', confidence: 'legend', label: 'Legend (story) · Documented (site)', caption: 'Beside a calm southern reservoir stands Padmini Palace, restored in the 19th century. While the building is documented, the Padmini narrative remains a cherished legend.' },
-  { id: 'siege-1535', year: '1535', title: 'Siege of 1535', target: 'wide', confidence: 'documented', label: '', caption: 'In 1535, Bahadur Shah of Gujarat laid siege to the fort during a period of intense conflict across western India, testing the plateau’s outer and inner defences.' },
-  { id: 'siege-1568', year: '1567–1568', title: 'Siege of 1568 under Akbar', target: 'seven-gates', confidence: 'documented', label: '', caption: 'Mughal emperor Akbar besieged Chittorgarh in 1567–1568, breaching the outer ramparts after months of encirclement and marking a turning point for Mewar.' },
-  { id: 'capital-udaipur', year: 'After 1568', title: 'Decline of the capital', target: 'wide', confidence: 'documented', label: '', caption: 'Following the 1568 siege, the royal court shifted its principal capital to Udaipur, leaving Chittorgarh’s hilltop palaces quiet.' },
-  { id: 'unesco-2013', year: '2013', title: 'UNESCO recognition', target: 'vijay-stambh', confidence: 'documented', label: '', caption: 'In 2013, Chittorgarh Fort was inscribed on the UNESCO World Heritage List as part of the Hill Forts of Rajasthan.' },
-  { id: 'present-day', year: 'Present day', title: 'Present day', target: 'wide', confidence: 'documented', label: '', caption: 'Today the fort stands as a major protected heritage site and an enduring emblem of Rajasthan’s architectural and cultural history.' }
-];
-
-/* ---------------- Scene Groups ---------------- */
-const G = {
-  Hill: new THREE.Group(),
-  Walls: new THREE.Group(),
-  Interior: new THREE.Group(),
-  Lake: new THREE.Group(),
-  Clouds: new THREE.Group(),
-  Flags: new THREE.Group(),
-  Birds: new THREE.Group(),
-  Shadows: new THREE.Group()
+const GROUPS = {
+  terrain: new THREE.Group(),
+  walls: new THREE.Group(),
+  interior: new THREE.Group(),
+  shadows: new THREE.Group(),
+  life: new THREE.Group()
 };
-Object.values(G).forEach(g => scene.add(g));
+Object.entries(GROUPS).forEach(([k, g]) => { g.name = k; scene.add(g); });
 
-const PICK = [];
-const FLAGS = [];
-const CLOUDS = [];
-const BIRDS = [];
-const PEOPLE = [];
-let peopleBodyIM, peopleHeadIM, waterMat;
-const lampLights = [];
-let gateBeacon, gateLight;
+const PICK = [], FLAGS = [], CLOUDS = [], GATE_PLAQUES = [], lampLights = [], SMOKE = [], ZIG_WALKERS = [], INT_WALKERS = [];
+let birdIM, birdData = [], zigBodyIM, zigHeadIM, intBodyIM, intHeadIM, waterMat, spoutMesh;
 
 function addContactShadow(x, y, z, w, d) {
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, d).rotateX(-HP),
-    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.65, depthWrite: false })
-  );
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-HP), new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.62, depthWrite: false }));
   m.position.set(x, y + 0.03, z);
-  G.Shadows.add(m);
+  GROUPS.shadows.add(m);
+}
+function addMonumentLight(x, y, z) {
+  const pl = new THREE.PointLight('#FFC870', 0, 28, 1.4);
+  pl.position.set(x, y, z); scene.add(pl); lampLights.push(pl);
 }
 
-/* ---------------- 1. Terrain (Irregular Stepped Rocky Hill) ---------------- */
-function buildHill() {
+function buildTerrain() {
   const b = new Builder();
   const orgPts = (pts, amp) => pts.map(([x, z], i) => [x + Math.sin(i * 2.1 + 0.4) * amp, z + Math.cos(i * 1.7 + 0.2) * amp]);
+  b.raw(slab(orgPts([[-36, -29], [-12, -33], [19, -31], [27, -14], [25, 8], [23, 25], [-16, 30], [-36, 18], [-39, -9]], 1.8), -1.8, 1.8), 'rock', { flat: true, th: 35 });
+  b.raw(slab(orgPts([[-29, -26], [-8, -28], [16, -27], [21, -9], [19, 10], [17, 22], [-13, 26], [-29, 14], [-31, -8]], 1.2), 0, 2.4), 'fortDark', { th: 35 });
+  b.raw(slab(orgPts([[-17, -24], [-2, -25], [14, -24], [16, -5], [15, 10], [14, 22], [-12, 23], [-18, 12], [-18, -10]], 0.65), 2.4, 2.4), 'fort', { flat: true, th: 35 });
 
-  const basePts = orgPts([[-36, -29], [-12, -33], [19, -31], [27, -14], [25, 8], [23, 25], [-16, 30], [-36, 18], [-39, -9]], 1.8);
-  b.raw(slab(basePts, -1.8, 1.8), 'rock', { flat: true, th: 35 });
-
-  const t1 = orgPts([[-29, -26], [-8, -28], [16, -27], [21, -9], [19, 10], [17, 22], [-13, 26], [-29, 14], [-31, -8]], 1.2);
-  b.raw(slab(t1, 0, 2.4), 'fortDark', { th: 35 });
-
-  const t2 = orgPts([[-17, -24], [-2, -25], [14, -24], [16, -5], [15, 10], [14, 22], [-12, 23], [-18, 12], [-18, -10]], 0.65);
-  b.raw(slab(t2, 2.4, 2.4), 'fort', { flat: true, th: 35 });
-
-  // Rocky cliff underside strictly below y = -1.8
   const rock = new THREE.CylinderGeometry(1, 0.22, 1, 24, 5).toNonIndexed();
   const p = rock.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    if (p.getY(i) < 0.48) {
-      p.setXYZ(i, p.getX(i) + R(-0.08, 0.08), p.getY(i) + R(-0.09, 0.09), p.getZ(i) + R(-0.08, 0.08));
-    }
-  }
+  for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.48) p.setXYZ(i, p.getX(i) + R(-0.08, 0.08), p.getY(i) + R(-0.09, 0.09), p.getZ(i) + R(-0.08, 0.08));
   rock.computeVertexNormals();
   b.add(rock, mat4(-5, -10.5, 0, 34, 17, 32), 'rock', { cache: false, th: 20 });
-  b.build(G.Hill);
+  b.build(GROUPS.terrain);
 }
 
-/* ---------------- 2. Outer & Inner Walls ---------------- */
 function buildWalls() {
-  const b = new Builder();
-  const FY = 4.8;
-  const wallSegs = [
-    [-1, -24, 29, 1.25],
-    [1, 22.5, 25, 1.25],
-    [15, -1, 1.25, 44],
-    [-17, -14, 1.25, 19],
-    [-17, 13, 1.25, 18]
-  ];
-
-  for (const [x, z, w, d] of wallSegs) {
+  const b = new Builder(), FY = 4.8;
+  const segs = [[-1, -24, 29, 1.25], [1, 22.5, 25, 1.25], [15, -1, 1.25, 44], [-17, -14, 1.25, 19], [-17, 13, 1.25, 18]];
+  for (const [x, z, w, d] of segs) {
     b.box(x, FY, z, w, 2.5, d, 'fort');
     b.box(x, FY + 0.8, z, w + 0.08, 0.14, d + 0.08, 'fortDark', { edges: false });
     b.box(x, FY + 1.65, z, w + 0.08, 0.14, d + 0.08, 'fortDark', { edges: false });
     b.box(x, FY + 2.5, z, w + 0.16, 0.3, d + 0.16, 'sand');
-
-    const horiz = w > d;
-    const len = horiz ? w : d;
-    const count = Math.floor(len / 1.6);
+    const horiz = w > d, len = horiz ? w : d, count = Math.floor(len / 1.6);
     for (let i = 0; i < count; i++) {
       const off = -len / 2 + 0.8 + i * 1.6;
       if (horiz) b.box(x + off, FY + 2.8, z, 0.8, 0.55, d * 0.68, 'fortDark');
       else b.box(x, FY + 2.8, z + off, w * 0.68, 0.55, 0.8, 'fortDark');
     }
   }
-
   b.box(-26, 2.4, -12, 1.1, 2.0, 26, 'fortDark');
   b.box(-22, 0.0, 18, 18, 2.2, 1.1, 'fortDark');
-
-  const bastions = [[-17, -24], [14, -24], [15, -8], [15, 6], [14, 22], [-12, 22.5], [-17, 4], [-17, -4]];
-  for (const [bx, bz] of bastions) {
+  for (const [bx, bz] of [[-17, -24], [14, -24], [15, -8], [15, 6], [14, 22], [-12, 22.5], [-17, 4], [-17, -4]]) {
     b.cyl(bx, FY, bz, 1.5, 3.2, 'fort', { seg: 12 });
     b.cyl(bx, FY + 3.2, bz, 1.65, 0.35, 'sand', { seg: 12 });
-    const cap = makeDomeGeo(1.3, 0.75);
-    cap.translate(bx, FY + 3.55, bz);
-    b.raw(cap, 'terra');
+    const cap = makeDomeGeo(1.3, 0.75); cap.translate(bx, FY + 3.55, bz); b.raw(cap, 'terra');
   }
-  b.build(G.Walls);
+  b.build(GROUPS.walls);
 }
 
-/* ---------------- Monument Builders ---------------- */
-function registerMonumentGroup(id, builderFn) {
+function registerMonument(id, fn) {
   const m = M_BY_ID[id];
   const grp = new THREE.Group();
   grp.name = id;
   scene.add(grp);
   m.group = grp;
   const b = new Builder();
-  builderFn(b, m);
+  fn(b, m);
   const built = b.build(grp, m.mat, lineMat);
-  for (const mesh of [built.mesh, built.flat]) {
-    if (mesh) {
-      mesh.userData.monument = m;
-      PICK.push(mesh);
-    }
-  }
+  for (const mesh of [built.mesh, built.flat]) if (mesh) { mesh.userData.monument = m; PICK.push(mesh); }
 }
 
 function buildMonuments() {
   const FY = 4.8;
-
-  // 1. Seven Gates (Pols) — traditional names, verify with ASI
-  registerMonumentGroup('seven-gates', (b) => {
+  // 1. Seven Gates
+  registerMonument('seven-gates', (b, m) => {
     for (let i = 0; i < GATES.length - 1; i++) {
       const a = GATES[i], c = GATES[i + 1];
-      const mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2;
-      const len = Math.hypot(c.x - a.x, c.z - a.z);
-      const ang = Math.atan2(c.x - a.x, c.z - a.z);
-      b.box(mx, a.y, mz, 2.5, Math.max(0.5, c.y - a.y + 0.4), len + 1.0, 'path', { ry: ang, edges: false });
+      b.box((a.x + c.x) / 2, a.y, (a.z + c.z) / 2, 2.6, Math.max(0.45, c.y - a.y + 0.4), Math.hypot(c.x - a.x, c.z - a.z) + 1.2, 'path', { ry: Math.atan2(c.x - a.x, c.z - a.z), edges: false });
     }
     for (const g of GATES) {
-      const geo = makeArchGateGeo(3.3, 2.9, 1.5);
-      geo.rotateY(g.ry);
-      geo.translate(g.x, g.y, g.z);
-      b.raw(geo, 'sand');
-      b.box(g.x, g.y + 2.9, g.z, 3.5, 0.55, 1.7, 'terra', { ry: g.ry });
-      b.box(g.x, g.y + 3.45, g.z, 1.5, 0.75, 1.15, 'fort', { ry: g.ry });
+      addContactShadow(g.x, g.y, g.z, g.w * 1.45, 3.0);
+      const geo = makeArchGateGeo(g.w, g.h, 1.4, g.pointed); geo.rotateY(g.ry); geo.translate(g.x, g.y, g.z); b.raw(geo, 'sand');
+      const ox = Math.cos(g.ry) * (g.w * 0.44), oz = -Math.sin(g.ry) * (g.w * 0.44);
+      b.box(g.x - ox, g.y, g.z - oz, 0.72, g.h + 0.15, 1.65, 'fortDark', { ry: g.ry });
+      b.box(g.x + ox, g.y, g.z + oz, 0.72, g.h + 0.15, 1.65, 'fortDark', { ry: g.ry });
+      const gy = g.y + g.h;
+      b.box(g.x, gy, g.z, g.w * 0.72, 1.05, 1.45, 'fort', { ry: g.ry });
+      b.box(g.x, gy + 1.05, g.z, g.w * 0.78, 0.16, 1.6, 'fortDark', { ry: g.ry });
+      b.box(g.x + Math.sin(g.ry) * 0.75, gy + 0.35, g.z + Math.cos(g.ry) * 0.75, 0.42, 0.45, 0.1, 'ink', { ry: g.ry, edges: false });
+      const py = gy + 1.21;
+      for (let k = -1; k <= 1; k++) b.box(g.x + Math.cos(g.ry) * (k * g.w * 0.24), py, g.z - Math.sin(g.ry) * (k * g.w * 0.24), 0.48, 0.36, 0.48, 'fortDark', { ry: g.ry });
+      if (g.roof === 'dome') { const d = makeDomeGeo(0.8, 0.65); d.translate(g.x, py + 0.1, g.z); b.raw(d, 'terra'); }
+      const pMat = new THREE.MeshStandardMaterial({ map: makePlaqueTex(g.name), roughness: 0.85, emissive: new THREE.Color('#FFC870'), emissiveIntensity: 0 });
+      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.45), pMat);
+      plaque.position.set(g.x - Math.sin(g.ry) * 0.82, g.y + g.h - 0.32, g.z - Math.cos(g.ry) * 0.82);
+      plaque.rotation.y = g.ry + Math.PI;
+      m.group.add(plaque);
+      GATE_PLAQUES.push({ mat: pMat, litUntil: 0 });
+      addMonumentLight(g.x, g.y + 3.2, g.z);
     }
-    addFlag(-17, FY + 4.3, 0, '#D98B70');
+    addFlag(-17, FY + 5.3, 0, '#D98B70', m.group);
   });
 
-  // 2. Vijay Stambh (Tallest 9-storey monument at [0, 0])
-  registerMonumentGroup('vijay-stambh', (b) => {
-    const cx = 0, cz = 0;
-    addContactShadow(cx, FY, cz, 7.2, 7.2);
-    b.box(cx, FY, cz, 4.4, 1.4, 4.4, 'fortDark');
-    b.box(cx, FY + 1.4, cz, 3.6, 0.6, 3.6, 'sand');
-
-    const pts = [];
-    for (let i = 0; i <= 9; i++) {
-      const t = i / 9;
-      pts.push(new THREE.Vector2(1.45 - t * 0.52, t * 13.0));
-    }
-    const shaft = new THREE.LatheGeometry(pts, 8);
-    shaft.translate(cx, FY + 2.0, cz);
-    b.raw(shaft, 'sand');
-
+  // 2. Vijay Stambh (9 storeys, LatheGeometry + balcony rings + pilasters + recessed windows)
+  registerMonument('vijay-stambh', (b, m) => {
+    const cx = 0, cz = 0; addContactShadow(cx, FY, cz, 7.2, 7.2);
+    b.box(cx, FY, cz, 4.4, 1.4, 4.4, 'fortDark'); b.box(cx, FY + 1.4, cz, 3.6, 0.6, 3.6, 'sand');
+    const pts = []; for (let i = 0; i <= 9; i++) pts.push(new THREE.Vector2(1.45 - (i / 9) * 0.52, (i / 9) * 13.0));
+    const shaft = new THREE.LatheGeometry(pts, 8); shaft.translate(cx, FY + 2.0, cz); b.raw(shaft, 'sand');
     let y = FY + 2.0;
     for (let t = 0; t < 9; t++) {
-      const r = 1.45 - (t / 9) * 0.52;
-      const h = 1.25;
-      const ring = new THREE.RingGeometry(r * 0.92, r + 0.34, 8).rotateX(-HP);
-      ring.translate(cx, y + h, cz);
-      b.raw(ring, 'terra', { th: 40 });
+      const r = 1.45 - (t / 9) * 0.52, h = 1.25;
+      const ring = new THREE.RingGeometry(r * 0.92, r + 0.34, 8).rotateX(-HP); ring.translate(cx, y + h, cz); b.raw(ring, 'terra', { th: 40 });
       b.cyl(cx, y + h - 0.14, cz, r + 0.3, 0.16, 'terra', { seg: 8 });
-
       for (let k = 0; k < 4; k++) {
         const a = k * HP;
         b.box(cx + Math.cos(a) * (r + 0.04), y + 0.1, cz + Math.sin(a) * (r + 0.04), 0.16, h * 0.85, 0.16, 'fortDark', { ry: a, edges: false });
@@ -1321,100 +1167,73 @@ function buildMonuments() {
       if (t % 2 === 1) b.cyl(cx, y + 0.1, cz, r * 0.98, 0.9, 'glow', { seg: 8, edges: false });
       y += h + 0.19;
     }
-
     b.cyl(cx, y, cz, 0.9, 1.15, 'card', { seg: 8 });
-    const dome = makeDomeGeo(1.0, 0.95);
-    dome.translate(cx, y + 1.15, cz);
-    b.raw(dome, 'terra');
+    const dome = makeDomeGeo(1.0, 0.95); dome.translate(cx, y + 1.15, cz); b.raw(dome, 'terra');
     b.cone(cx, y + 2.05, cz, 0.14, 0.8, 'sand', { seg: 6 });
-
     addMonumentLight(cx, FY + 11, cz);
-    addFlag(cx, y + 2.8, cz, '#D98B70');
+    addFlag(cx, y + 2.8, cz, '#D98B70', m.group);
   });
 
-  // 3. Kirti Stambh (Slimmer 7-storey Jain tower at [-2, -18])
-  registerMonumentGroup('kirti-stambh', (b) => {
-    const cx = -2, cz = -18;
-    addContactShadow(cx, FY, cz, 5.2, 5.2);
+  // 3. Kirti Stambh (7 storeys, slimmer Jain tower + flag)
+  registerMonument('kirti-stambh', (b, m) => {
+    const cx = -2, cz = -18; addContactShadow(cx, FY, cz, 5.2, 5.2);
     b.box(cx, FY, cz, 2.8, 1.0, 2.8, 'fortDark');
-
     let y = FY + 1.0;
     for (let t = 0; t < 7; t++) {
-      const w = 1.72 - t * 0.11;
-      const h = 0.85;
+      const w = 1.72 - t * 0.11, h = 0.85;
       b.box(cx, y, cz, w, h, w, t === 3 ? 'glow' : 'sand');
       b.box(cx, y + h * 0.45, cz, w + 0.06, 0.08, w + 0.06, 'fortDark', { edges: false });
       b.box(cx, y + h, cz, w + 0.16, 0.1, w + 0.16, 'fortDark');
       y += h + 0.1;
     }
-
-    for (const [px, pz] of [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]]) {
-      b.cyl(cx + px, y, cz + pz, 0.08, 1.05, 'card', { seg: 6 });
-    }
-    const dome = makeDomeGeo(0.7, 0.85);
-    dome.translate(cx, y + 1.05, cz);
-    b.raw(dome, 'sand');
+    for (const [px, pz] of [[-0.38, -0.38], [0.38, -0.38], [-0.38, 0.38], [0.38, 0.38]]) b.cyl(cx + px, y, cz + pz, 0.08, 1.05, 'card', { seg: 6 });
+    const dome = makeDomeGeo(0.7, 0.85); dome.translate(cx, y + 1.05, cz); b.raw(dome, 'sand');
     b.cone(cx, y + 1.85, cz, 0.12, 0.5, 'terra', { seg: 6 });
     addMonumentLight(cx, FY + 6, cz);
+    addFlag(cx, y + 2.3, cz, '#E3CBA0', m.group);
   });
 
-  // 4. Rana Kumbha Palace (Long multi-level courtyard palace at [-9, -10])
-  registerMonumentGroup('rana-kumbha-palace', (b) => {
-    const cx = -9, cz = -10;
-    addContactShadow(cx, FY, cz, 14.5, 13.5);
-    b.box(cx, FY, cz + 4.3, 12.0, 2.6, 2.6, 'sand');
-    b.box(cx, FY, cz - 4.3, 12.0, 2.4, 2.4, 'fort');
-    b.box(cx - 4.9, FY, cz, 2.2, 2.9, 6.2, 'sand');
-    b.box(cx + 4.9, FY, cz, 2.0, 2.2, 6.2, 'fortDark');
-
-    b.box(cx - 2.2, FY + 2.6, cz + 4.3, 6.0, 1.35, 2.2, 'glow');
-    b.box(cx - 2.2, FY + 3.95, cz + 4.3, 6.3, 0.24, 2.5, 'terra');
+  // 4. Rana Kumbha Palace (long multi-level courtyard palace, 4 jharokhas, corner chhatris)
+  registerMonument('rana-kumbha-palace', (b) => {
+    const cx = -9, cz = -10; addContactShadow(cx, FY, cz, 14.5, 13.5);
+    b.box(cx, FY, cz + 4.3, 12.0, 2.6, 2.6, 'sand'); b.box(cx, FY, cz - 4.3, 12.0, 2.4, 2.4, 'fort');
+    b.box(cx - 4.9, FY, cz, 2.2, 2.9, 6.2, 'sand'); b.box(cx + 4.9, FY, cz, 2.0, 2.2, 6.2, 'fortDark');
+    b.box(cx - 2.2, FY + 2.6, cz + 4.3, 6.0, 1.35, 2.2, 'glow'); b.box(cx - 2.2, FY + 3.95, cz + 4.3, 6.3, 0.24, 2.5, 'terra');
     b.box(cx + 2.2, FY + 2.4, cz - 4.3, 4.8, 1.0, 2.0, 'card');
-
     for (let i = -4; i <= 4; i += 1.6) {
       b.box(cx + i, FY + 0.4, cz + 2.95, 0.65, 1.3, 0.12, 'ink', { edges: false });
       b.box(cx + i, FY + 0.4, cz - 3.05, 0.65, 1.3, 0.12, 'ink', { edges: false });
     }
-
-    for (const jx of [-3.5, 1.5]) {
-      b.box(cx + jx, FY + 2.0, cz + 5.9, 1.4, 1.1, 0.85, 'card');
-      b.box(cx + jx, FY + 1.65, cz + 5.75, 1.1, 0.35, 0.55, 'fortDark');
-      b.cone(cx + jx, FY + 3.1, cz + 5.9, 0.85, 0.55, 'terra', { seg: 4, ry: Math.PI / 4 });
+    for (const jx of [-4.2, -1.6, 1.2, 3.8]) {
+      b.box(cx + jx, FY + 2.0, cz + 5.9, 1.3, 1.05, 0.85, 'card');
+      b.box(cx + jx, FY + 1.65, cz + 5.75, 1.05, 0.35, 0.55, 'fortDark');
+      b.cone(cx + jx, FY + 3.05, cz + 5.9, 0.8, 0.52, 'terra', { seg: 4, ry: Math.PI / 4 });
     }
-
+    for (const [dx, dz] of [[-4.9, 4.3], [4.9, 4.3], [-4.9, -4.3], [4.9, -4.3]]) {
+      b.cyl(cx + dx, FY + 2.6, cz + dz, 0.55, 0.9, 'card', { seg: 8 });
+      const ch = makeDomeGeo(0.65, 0.55); ch.translate(cx + dx, FY + 3.5, cz + dz); b.raw(ch, 'terra');
+    }
     b.box(cx, FY, cz, 2.4, 0.3, 2.4, 'fortDark');
-    for (const [px, pz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) {
-      b.cyl(cx + px, FY + 0.3, cz + pz, 0.09, 1.2, 'card', { seg: 6 });
-    }
-    const cd = makeDomeGeo(1.1, 0.65);
-    cd.translate(cx, FY + 1.5, cz);
-    b.raw(cd, 'terra');
+    for (const [px, pz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) b.cyl(cx + px, FY + 0.3, cz + pz, 0.09, 1.2, 'card', { seg: 6 });
+    const cd = makeDomeGeo(1.1, 0.65); cd.translate(cx, FY + 1.5, cz); b.raw(cd, 'terra');
     addMonumentLight(cx, FY + 4, cz);
   });
 
-  // 5. Padmini Palace (Lakeside palace + ghat at [-4, 18])
-  registerMonumentGroup('padmini-palace', (b) => {
-    const cx = -4, cz = 18;
-    addContactShadow(cx - 3.5, FY, cz, 8.5, 7.8);
+  // 5. Padmini Palace (canopy roof, stepped ghat, water pavilion)
+  registerMonument('padmini-palace', (b) => {
+    const cx = -4, cz = 18; addContactShadow(cx - 3.5, FY, cz, 8.5, 7.8);
     b.box(cx - 3.5, FY, cz, 6.4, 2.6, 5.6, 'card');
     b.box(cx - 3.5, FY + 2.6, cz, 7.0, 0.25, 6.2, 'terra');
     b.box(cx - 3.5, FY + 2.85, cz, 3.2, 1.1, 2.8, 'sand');
-    b.box(cx + 4.0, FY + 0.04, cz, 7.6, 0.14, 6.4, 'water', { flat: true, edges: false });
-
-    for (let s = 0; s < 4; s++) {
-      b.box(cx - 0.15 + s * 0.42, FY + 0.45 - s * 0.12, cz, 0.42, 0.18, 4.8, 'fortDark');
-    }
+    for (let s = 0; s < 4; s++) b.box(cx - 0.15 + s * 0.42, FY + 0.45 - s * 0.12, cz, 0.42, 0.18, 4.8, 'fortDark');
     b.box(cx + 4.4, FY + 0.18, cz, 2.8, 1.8, 2.8, 'card');
-    const d = makeDomeGeo(1.45, 1.0);
-    d.translate(cx + 4.4, FY + 1.98, cz);
-    b.raw(d, 'terra');
+    const d = makeDomeGeo(1.45, 1.0); d.translate(cx + 4.4, FY + 1.98, cz); b.raw(d, 'terra');
     addMonumentLight(cx + 4.4, FY + 2.5, cz);
   });
 
-  // 6. Gaumukh Reservoir (Round stepped tank at [14, 12])
-  registerMonumentGroup('gaumukh-reservoir', (b) => {
-    const cx = 14, cz = 12;
-    addContactShadow(cx, 0, cz, 12.5, 12.5);
+  // 6. Gaumukh Reservoir (stepped tank + gaumukh spout)
+  registerMonument('gaumukh-reservoir', (b) => {
+    const cx = 14, cz = 12; addContactShadow(cx, 0, cz, 12.5, 12.5);
     b.cyl(cx, 0.0, cz, 5.6, 0.55, 'fortDark', { seg: 24 });
     b.cyl(cx, 0.55, cz, 4.9, 0.45, 'fort', { seg: 24 });
     b.cyl(cx, 1.0, cz, 4.2, 0.35, 'sand', { seg: 24 });
@@ -1424,143 +1243,129 @@ function buildMonuments() {
     b.cone(cx + 4.5, 2.5, cz - 2.6, 1.1, 0.9, 'terra', { seg: 4, ry: Math.PI / 4 });
   });
 
-  // 7. Kalika Mata Temple (Raised temple with curved lathe shikhara at [5, 9])
-  registerMonumentGroup('kalika-mata-temple', (b) => {
-    const cx = 5, cz = 9;
-    addContactShadow(cx, FY, cz, 9.5, 8.2);
+  // 7. Kalika Mata Temple (pillared mandapa + stacked-lathe shikhara + amalaka)
+  registerMonument('kalika-mata-temple', (b) => {
+    const cx = 5, cz = 9; addContactShadow(cx, FY, cz, 9.5, 8.2);
     b.box(cx, FY, cz, 7.8, 0.7, 6.4, 'fortDark');
     b.box(cx, FY + 0.7, cz + 2.9, 7.8, 0.85, 0.4, 'fort');
     b.box(cx, FY + 0.7, cz - 2.9, 7.8, 0.85, 0.4, 'fort');
     b.box(cx - 3.6, FY + 0.7, cz, 0.4, 0.85, 5.4, 'fort');
-
-    b.box(cx - 1.2, FY + 0.7, cz, 3.0, 2.1, 2.8, 'sand');
-    b.cone(cx - 1.2, FY + 2.8, cz, 1.8, 1.35, 'fortDark', { seg: 4, ry: Math.PI / 4 });
-
+    // Pillared mandapa
+    b.box(cx - 1.2, FY + 0.7, cz, 3.0, 0.25, 2.8, 'sand');
+    for (const [px, pz] of [[-2.3, -1.1], [-0.2, -1.1], [-2.3, 1.1], [-0.2, 1.1]]) b.cyl(cx + px, FY + 0.95, cz + pz, 0.14, 1.85, 'card', { seg: 8 });
+    b.box(cx - 1.2, FY + 2.8, cz, 3.1, 0.22, 2.9, 'fortDark');
+    b.cone(cx - 1.2, FY + 3.02, cz, 1.75, 1.25, 'fortDark', { seg: 4, ry: Math.PI / 4 });
+    // Sanctum & multi-curve shikhara
     b.box(cx + 1.4, FY + 0.7, cz, 2.5, 2.2, 2.5, 'glow');
     let sy = FY + 2.9;
     for (let k = 0; k < 3; k++) {
       const r0 = 1.25 - k * 0.34, r1 = 0.92 - k * 0.32, h = 1.45;
       const seg = new THREE.LatheGeometry([new THREE.Vector2(r0, 0), new THREE.Vector2((r0 + r1) * 0.54, h * 0.5), new THREE.Vector2(r1, h)], 8);
-      seg.translate(cx + 1.4, sy, cz);
-      b.raw(seg, k % 2 ? 'sand' : 'terra');
-      sy += h;
+      seg.translate(cx + 1.4, sy, cz); b.raw(seg, k % 2 ? 'sand' : 'terra'); sy += h;
     }
-    b.cyl(cx + 1.4, sy, cz, 0.36, 0.25, 'sand', { seg: 8 });
-    b.cone(cx + 1.4, sy + 0.25, cz, 0.16, 0.55, 'terra', { seg: 6 });
-
+    b.cyl(cx + 1.4, sy, cz, 0.42, 0.22, 'sand', { seg: 10 }); // amalaka disc
+    b.cone(cx + 1.4, sy + 0.22, cz, 0.15, 0.55, 'terra', { seg: 6 }); // finial
     addMonumentLight(cx + 1.4, FY + 4, cz);
-    addFlag(cx + 1.4, sy + 0.8, cz, '#E3CBA0');
   });
 }
 
-/* ---------------- Interior (Varied Houses, Irregular Trees), Distant Clouds, Flags & Water ---------------- */
-function addFlag(x, y, z, colHex) {
-  const geo = new THREE.PlaneGeometry(0.95, 0.48, 6, 2).translate(0.475, 0, 0);
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colHex, side: THREE.DoubleSide }));
-  m.position.set(x, y, z);
-  G.Flags.add(m);
-  FLAGS.push({ m, base: geo.attributes.position.array.slice(), ph: R(0, TAU) });
-}
-
-function buildInteriorAndLife() {
-  const FY = 4.8;
-  const b = new Builder();
+function buildInterior() {
+  const FY = 4.8, b = new Builder();
   b.box(-8, FY + 0.02, 0, 17, 0.06, 1.4, 'path', { flat: true, edges: false });
   b.box(0, FY + 0.02, -4, 1.4, 0.06, 28, 'path', { flat: true, edges: false });
   b.box(1, FY + 0.02, 12, 10, 0.06, 1.3, 'path', { flat: true, edges: false });
-  b.box(7, FY, -12, 0.45, 0.8, 10, 'fortDark');
-  b.box(8, FY, -7, 6, 0.8, 0.45, 'fortDark');
-  b.build(G.Interior);
+  b.box(7, FY, -12, 0.45, 0.8, 10, 'fortDark'); b.box(8, FY, -7, 6, 0.8, 0.45, 'fortDark');
+  b.build(GROUPS.interior);
 
-  // Houses with varied sloped/flat roofs, small windows, and contact shadows
   const spots = [[6, -18], [9.5, -18], [6.5, -14], [10.5, -14], [8.5, -3], [11.5, -3], [9.5, 2], [11.5, 6], [-12, -19], [-13, -15], [-12, 16], [-10, 19]];
   const hIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), makeInstMat(), spots.length);
   const rIM = new THREE.InstancedMesh(cone(4).clone().rotateY(Math.PI / 4).translate(0, 0.5, 0), makeInstMat(), spots.length);
   const wIM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.42, 1.04).translate(0, 0.5, 0), makeInstMat(), spots.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3();
-
   spots.forEach(([x, z], i) => {
-    const w = R(1.6, 2.3), h = R(1.1, 1.9), d = R(1.5, 2.1);
-    const ry = R(-0.2, 0.2);
+    const w = R(1.6, 2.3), h = R(1.1, 1.9), d = R(1.5, 2.1), ry = R(-0.2, 0.2);
     q.setFromEuler(e.set(0, ry, 0));
-    m.compose(new THREE.Vector3(x, FY, z), q, s.set(w, h, d));
-    hIM.setMatrixAt(i, m);
-    hIM.setColorAt(i, new THREE.Color(pick(['#E3CBA0', '#FFFDF7', '#C9B49A'])));
-
-    m.compose(new THREE.Vector3(x, FY + h, z), q, s.set(w * 1.15, i % 2 ? 0.72 : 0.2, d * 1.15));
-    rIM.setMatrixAt(i, m);
-    rIM.setColorAt(i, new THREE.Color(i % 2 ? '#D98B70' : '#A88F74'));
-
-    m.compose(new THREE.Vector3(x, FY + h * 0.35, z), q, s.set(1, 1, d));
-    wIM.setMatrixAt(i, m);
-    wIM.setColorAt(i, new THREE.Color('#292929'));
-
+    m.compose(new THREE.Vector3(x, FY, z), q, s.set(w, h, d)); hIM.setMatrixAt(i, m); hIM.setColorAt(i, new THREE.Color(pick(['#E3CBA0', '#FFFDF7', '#C9B49A'])));
+    m.compose(new THREE.Vector3(x, FY + h, z), q, s.set(w * 1.15, i % 3 === 0 ? 0.72 : 0.2, d * 1.15)); rIM.setMatrixAt(i, m); rIM.setColorAt(i, new THREE.Color(i % 2 ? '#D98B70' : '#A88F74'));
+    m.compose(new THREE.Vector3(x, FY + h * 0.35, z), q, s.set(1, 1, d)); wIM.setMatrixAt(i, m); wIM.setColorAt(i, new THREE.Color('#292929'));
     addContactShadow(x, FY, z, w * 1.5, d * 1.5);
   });
   hIM.castShadow = hIM.receiveShadow = rIM.castShadow = true;
-  G.Interior.add(hIM, rIM, wIM);
+  GROUPS.interior.add(hIM, rIM, wIM);
 
-  // Irregular multi-lobe tree canopies (not perfect spheres)
+  // Irregular tree canopies with vertex sway
   const canopyGeo = mergeGeometries([
     new THREE.IcosahedronGeometry(0.62, 1),
     new THREE.IcosahedronGeometry(0.48, 1).translate(0.38, 0.16, 0.2),
     new THREE.IcosahedronGeometry(0.45, 1).translate(-0.32, 0.12, -0.24)
   ], false);
-
   const treeSpots = [];
   for (let i = 0; i < 36; i++) {
-    const onP = i < 20;
-    const tx = onP ? R(-14, 12) : pick([-29, -24, 19, 21, -8]);
-    const tz = onP ? R(-21, 20) : R(-24, 24);
+    const onP = i < 20, tx = onP ? R(-14, 12) : pick([-29, -24, 19, 21, -8]), tz = onP ? R(-21, 20) : R(-24, 24);
     if (onP && (Math.hypot(tx, tz) < 5 || Math.hypot(tx + 9, tz + 10) < 7)) continue;
     if (!onP && Math.hypot(tx - 14, tz - 12) < 7) continue;
     treeSpots.push({ x: tx, y: onP ? FY : 0.2, z: tz, sc: R(0.75, 1.2) });
   }
   const tIM = new THREE.InstancedMesh(cyl(6).clone().translate(0, 0.5, 0), makeInstMat(), treeSpots.length);
-  const cIM = new THREE.InstancedMesh(canopyGeo, makeInstMat(), treeSpots.length);
+  const cIM = new THREE.InstancedMesh(canopyGeo, makeInstMat(0.05), treeSpots.length);
   treeSpots.forEach((tr, i) => {
     q.setFromEuler(e.set(0, R(0, TAU), 0));
-    m.compose(new THREE.Vector3(tr.x, tr.y, tr.z), q, s.set(0.22 * tr.sc, 1.05 * tr.sc, 0.22 * tr.sc));
-    tIM.setMatrixAt(i, m); tIM.setColorAt(i, new THREE.Color('#8D715B'));
-    m.compose(new THREE.Vector3(tr.x, tr.y + 1.25 * tr.sc, tr.z), q, s.set(tr.sc, tr.sc * 0.9, tr.sc));
-    cIM.setMatrixAt(i, m); cIM.setColorAt(i, new THREE.Color(i % 2 ? '#8EAD83' : '#72936A'));
+    m.compose(new THREE.Vector3(tr.x, tr.y, tr.z), q, s.set(0.22 * tr.sc, 1.05 * tr.sc, 0.22 * tr.sc)); tIM.setMatrixAt(i, m); tIM.setColorAt(i, new THREE.Color('#8D715B'));
+    m.compose(new THREE.Vector3(tr.x, tr.y + 1.25 * tr.sc, tr.z), q, s.set(tr.sc, tr.sc * 0.9, tr.sc)); cIM.setMatrixAt(i, m); cIM.setColorAt(i, new THREE.Color(i % 2 ? '#8EAD83' : '#72936A'));
   });
   tIM.castShadow = cIM.castShadow = true;
-  G.Interior.add(tIM, cIM);
+  GROUPS.interior.add(tIM, cIM);
 
-  // Pedestrians
-  for (let i = 0; i < 24; i++) {
-    PEOPLE.push({ z: R(-16, 16), dir: i % 2 ? 1 : -1, sp: R(0.6, 1.1), x: R(-0.5, 0.5), ph: R(0, TAU) });
-  }
-  peopleBodyIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.11, 0.46, 6).translate(0, 0.23, 0), makeInstMat(), PEOPLE.length);
-  peopleHeadIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.08, 1), makeInstMat(), PEOPLE.length);
-  PEOPLE.forEach((_, i) => {
-    peopleBodyIM.setColorAt(i, new THREE.Color(pick(['#D98B70', '#E3CBA0', '#FFFDF7', '#A9C8DA'])));
-    peopleHeadIM.setColorAt(i, new THREE.Color('#3B302B'));
-  });
-  G.Interior.add(peopleBodyIM, peopleHeadIM);
-
-  // Distant high clouds kept strictly behind & above the camera view cone (never blocking camera)
   for (let k = 0; k < 4; k++) {
     const cb = new Builder();
     for (let i = 0; i < 3; i++) cb.add(new THREE.IcosahedronGeometry(R(1.5, 2.0), 1), mat4(i * 1.7 - 1.7, R(0, 0.4), R(-0.5, 0.5), 1.2, 0.7, 1), 'cloud', { edges: false });
-    const cg = new THREE.Group();
-    cb.build(cg);
-    cg.position.set(-65 + k * 42, R(48, 56), R(-85, -55));
-    G.Clouds.add(cg);
-    CLOUDS.push({ g: cg, v: R(0.4, 0.9) });
-  }
-
-  // Birds
-  const birdGeo = new THREE.BoxGeometry(0.65, 0.04, 0.16);
-  for (let i = 0; i < 6; i++) {
-    const bm = new THREE.Mesh(birdGeo, new THREE.MeshBasicMaterial({ color: '#292929' }));
-    G.Birds.add(bm);
-    BIRDS.push({ m: bm, r: R(14, 26), a: R(0, TAU), sp: R(0.18, 0.3), y: R(24, 30) });
+    const cg = new THREE.Group(); cb.build(cg); cg.position.set(-65 + k * 42, R(48, 56), R(-85, -55));
+    GROUPS.life.add(cg); CLOUDS.push({ g: cg, v: R(0.4, 0.9) });
   }
 }
 
-function buildWater() {
+/* ============================================================================
+   LIFE (Flags, 8 Birds, ~40 People, Animated Water + Gaumukh Spout, Smoke)
+   ============================================================================ */
+function addFlag(x, y, z, colHex, parent = GROUPS.life) {
+  const geo = new THREE.PlaneGeometry(0.95, 0.48, 8, 2).translate(0.475, 0, 0);
+  const ph = R(0, TAU);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { uTime, uCol: { value: new THREE.Color(colHex) }, uPh: { value: ph }, uMotion: { value: STATE.reducedMotion ? 0 : 1 } },
+    vertexShader: `uniform float uTime; uniform float uPh; uniform float uMotion;
+      void main(){ vec3 p = position; p.z += sin(p.x * 5.0 - uTime * 4.2 + uPh) * 0.14 * p.x * uMotion; p.y -= p.x * p.x * 0.04 * uMotion; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol, 1.0); #include <colorspace_fragment> }`
+  });
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); FLAGS.push(m);
+}
+
+function buildLife() {
+  // 8 instanced V-wing birds
+  const birdGeo = mergeGeometries([new THREE.BoxGeometry(0.38, 0.03, 0.12).rotateZ(0.25).translate(0.16, 0, 0), new THREE.BoxGeometry(0.38, 0.03, 0.12).rotateZ(-0.25).translate(-0.16, 0, 0)], false);
+  birdIM = new THREE.InstancedMesh(birdGeo, new THREE.MeshBasicMaterial({ color: '#292929' }), 8);
+  for (let i = 0; i < 8; i++) birdData.push({ r: R(14, 28), a: (i / 8) * TAU, sp: R(0.16, 0.28), y: R(24, 31) });
+  GROUPS.life.add(birdIM);
+
+  // ~40 instanced people (14 on zigzag road + 26 on interior paths)
+  for (let i = 0; i < 14; i++) ZIG_WALKERS.push({ t: i / 14, dir: i % 2 ? 1 : -1, sp: R(0.016, 0.026), ph: R(0, TAU) });
+  for (let i = 0; i < 26; i++) INT_WALKERS.push({ z: R(-16, 16), dir: i % 2 ? 1 : -1, sp: R(0.6, 1.0), x: R(-0.5, 0.5), ph: R(0, TAU) });
+
+  const bGeo = new THREE.CylinderGeometry(0.08, 0.11, 0.46, 6).translate(0, 0.23, 0), hGeo = new THREE.IcosahedronGeometry(0.08, 1);
+  zigBodyIM = new THREE.InstancedMesh(bGeo, makeInstMat(), ZIG_WALKERS.length); zigHeadIM = new THREE.InstancedMesh(hGeo, makeInstMat(), ZIG_WALKERS.length);
+  intBodyIM = new THREE.InstancedMesh(bGeo, makeInstMat(), INT_WALKERS.length); intHeadIM = new THREE.InstancedMesh(hGeo, makeInstMat(), INT_WALKERS.length);
+  [...ZIG_WALKERS].forEach((_, i) => { zigBodyIM.setColorAt(i, new THREE.Color(pick(['#D98B70', '#E3CBA0', '#FFFDF7', '#A9C8DA']))); zigHeadIM.setColorAt(i, new THREE.Color('#3B302B')); });
+  [...INT_WALKERS].forEach((_, i) => { intBodyIM.setColorAt(i, new THREE.Color(pick(['#D98B70', '#E3CBA0', '#FFFDF7', '#A9C8DA']))); intHeadIM.setColorAt(i, new THREE.Color('#3B302B')); });
+  GROUPS.life.add(zigBodyIM, zigHeadIM, intBodyIM, intHeadIM);
+
+  // Cookfire smoke
+  const sGeo = new THREE.IcosahedronGeometry(0.36, 1);
+  for (let i = 0; i < 6; i++) {
+    const sm = new THREE.Mesh(sGeo, new THREE.MeshBasicMaterial({ color: '#EAE4D8', transparent: true, opacity: 0.3, depthWrite: false }));
+    GROUPS.life.add(sm); SMOKE.push({ m: sm, t: i / 6 });
+  }
+
+  // Animated water shader (Padmini pool, Gaumukh tank & spout stream)
   waterMat = new THREE.ShaderMaterial({
     uniforms: { uTime, uNight, cDay: { value: new THREE.Color('#A9C8DA') }, cNight: { value: new THREE.Color('#264166') } },
     vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
@@ -1569,440 +1374,172 @@ function buildWater() {
         vec3 c = mix(cDay, cNight, uNight);
         float w = sin(vW.x * 1.6 + uTime * 1.1) * cos(vW.z * 1.4 - uTime * 0.9);
         c += vec3(0.15) * smoothstep(0.62, 1.0, w);
+        c += vec3(0.28, 0.20, 0.08) * uNight * smoothstep(0.5, 1.0, w);
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`
   });
   const lake = new THREE.Mesh(new THREE.CircleGeometry(7.2, 24).rotateX(-HP), waterMat);
-  lake.scale.set(1.2, 1, 0.85);
-  lake.position.set(14, 0.08, 22);
-  G.Lake.add(lake);
-
+  lake.scale.set(1.2, 1, 0.85); lake.position.set(14, 0.08, 22); GROUPS.life.add(lake);
   const tank = new THREE.Mesh(new THREE.CircleGeometry(4.0, 24).rotateX(-HP), waterMat);
-  tank.position.set(14, 1.38, 12);
-  G.Lake.add(tank);
+  tank.position.set(14, 1.38, 12); GROUPS.life.add(tank);
+  const padPool = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 6.4).rotateX(-HP), waterMat);
+  padPool.position.set(0, 4.92, 18); GROUPS.life.add(padPool);
+  spoutMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 0.75, 8), waterMat);
+  spoutMesh.position.set(11.15, 1.68, 12); spoutMesh.rotation.z = 0.28; GROUPS.life.add(spoutMesh);
 }
 
-function addMonumentLight(x, y, z) {
-  const pl = new THREE.PointLight('#FFC870', 0, 28, 1.4);
-  pl.position.set(x, y, z);
-  scene.add(pl);
-  lampLights.push(pl);
-}
+/* ============================================================================
+   CAMERA (OrbitControls, GSAP Tweens)
+   ============================================================================ */
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.rotateSpeed = 0.6; controls.zoomSpeed = 0.9; controls.panSpeed = 0.8;
+controls.screenSpacePanning = false; controls.minPolarAngle = 0.28; controls.maxPolarAngle = 1.24; controls.minDistance = 18; controls.maxDistance = 320;
+controls.autoRotate = !STATE.reducedMotion; controls.autoRotateSpeed = 0.42;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
-/* ---------------- Web Audio API Soundscape (Muted by default) ---------------- */
-let audioCtx = null, soundOn = false, droneOsc = null, droneGain = null, chimeTimer = null;
-
-function initAudio() {
-  if (audioCtx) return;
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  audioCtx = new AC();
-  droneOsc = audioCtx.createOscillator();
-  const filter = audioCtx.createBiquadFilter();
-  droneGain = audioCtx.createGain();
-  droneOsc.type = 'sine';
-  droneOsc.frequency.value = isNight ? 96 : 110;
-  filter.type = 'lowpass';
-  filter.frequency.value = 260;
-  droneGain.gain.value = 0.0;
-  droneOsc.connect(filter);
-  filter.connect(droneGain);
-  droneGain.connect(audioCtx.destination);
-  droneOsc.start();
-}
-
-function setSound(on) {
-  soundOn = on;
-  document.getElementById('btnSound').classList.toggle('on', on);
-  document.getElementById('btnSound').setAttribute('aria-pressed', String(on));
-  document.getElementById('soundLbl').textContent = on ? 'Sound On' : 'Sound Off';
-  if (on) {
-    initAudio();
-    if (!audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    droneGain.gain.setTargetAtTime(0.045, audioCtx.currentTime, 0.4);
-    if (!chimeTimer) {
-      chimeTimer = setInterval(() => {
-        if (!soundOn || !audioCtx) return;
-        playTone(isNight ? 392 : 440, 0.02, 0.8);
-      }, 6500);
-    }
-  } else if (audioCtx && droneGain) {
-    droneGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.25);
-  }
-}
-
-function playTone(freq = 520, vol = 0.04, dur = 0.28) {
-  if (!soundOn || !audioCtx) return;
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.type = 'triangle';
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, audioCtx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-  o.connect(g);
-  g.connect(audioCtx.destination);
-  o.start();
-  o.stop(audioCtx.currentTime + dur);
-}
-
-/* ---------------- Day / Night Theme ---------------- */
-const TH = { t: 0 };
-let isNight = false;
-const HEMI_D = [new THREE.Color('#FFFDF5'), new THREE.Color('#C9B49A'), 1.15];
-const HEMI_N = [new THREE.Color('#7A90C8'), new THREE.Color('#1A2138'), 0.85];
-const SUN_D = [new THREE.Color('#FFE5BF'), 2.2];
-const SUN_N = [new THREE.Color('#A8BCFF'), 0.6];
-
-function applyTheme(t) {
-  uNight.value = t;
-  scene.background.copy(PAPER).lerp(NAVY, t);
-  scene.fog.color.copy(scene.background);
-  hemi.color.copy(HEMI_D[0]).lerp(HEMI_N[0], t);
-  hemi.groundColor.copy(HEMI_D[1]).lerp(HEMI_N[1], t);
-  hemi.intensity = HEMI_D[2] + (HEMI_N[2] - HEMI_D[2]) * t;
-  sun.color.copy(SUN_D[0]).lerp(SUN_N[0], t);
-  sun.intensity = SUN_D[1] + (SUN_N[1] - SUN_D[1]) * t;
-  lineMat.color.copy(LINE_DAY).lerp(LINE_NIGHT, t);
-  lineMat.opacity = 0.55 - t * 0.25;
-  for (const m of instMats) m.color.setRGB(1, 1, 1).lerp(new THREE.Color('#4A5570'), t);
-  for (const pl of lampLights) pl.intensity = t * 24;
-  if (droneOsc && audioCtx) droneOsc.frequency.setTargetAtTime(110 - t * 14, audioCtx.currentTime, 0.5);
-  renderer.shadowMap.needsUpdate = true;
-}
-
-function setNight(v) {
-  isNight = v;
-  document.body.classList.toggle('night', v);
-  document.getElementById('btnDay').setAttribute('aria-pressed', String(!v));
-  document.getElementById('btnNight').setAttribute('aria-pressed', String(v));
-  placeKnob();
-  gsap.to(TH, { t: v ? 1 : 0, duration: 1.8, ease: 'power2.inOut', onUpdate: () => applyTheme(TH.t) });
-}
-
-/* ---------------- Camera, Auto-Orbit & Story Views ---------------- */
-const HOME_THETA = Math.PI / 4;
-const HOME_PHI = 0.92;
+const HOME_THETA = Math.PI / 4, HOME_PHI = 0.92;
 function fitRadius() {
-  const a = innerWidth / innerHeight;
-  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const a = innerWidth / innerHeight, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   return THREE.MathUtils.clamp(Math.max(58 / (t * a), 44 / t), 95, 240);
 }
 const homeView = () => ({ target: new THREE.Vector3(-4, 4, 0), radius: fitRadius(), phi: HOME_PHI, theta: HOME_THETA });
-
 function getView() {
-  const off = camera.position.clone().sub(controls.target);
-  const s = new THREE.Spherical().setFromVector3(off);
+  const off = camera.position.clone().sub(controls.target); const s = new THREE.Spherical().setFromVector3(off);
   return { target: controls.target.clone(), radius: s.radius, phi: s.phi, theta: s.theta };
 }
-
-function applyView(v) {
-  controls.target.copy(v.target);
-  camera.position.setFromSpherical(new THREE.Spherical(v.radius, v.phi, v.theta)).add(v.target);
-  camera.lookAt(v.target);
-}
+function applyView(v) { controls.target.copy(v.target); camera.position.setFromSpherical(new THREE.Spherical(v.radius, v.phi, v.theta)).add(v.target); camera.lookAt(v.target); }
 
 let flying = false, camTween = null, idleTimer = null;
 function pauseAutoOrbit() {
-  controls.autoRotate = false;
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { if (!selected) controls.autoRotate = true; }, 8000);
+  controls.autoRotate = false; clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (!STATE.selectedId && STATE.mode === 'explore' && !STATE.reducedMotion) controls.autoRotate = true; }, 8000);
 }
 controls.addEventListener('start', pauseAutoOrbit);
 
 function flyTo(v, dur = 1.8, done) {
   if (camTween) camTween.kill();
   pauseAutoOrbit();
-  const f = getView();
-  let dT = v.theta - f.theta;
-  while (dT > Math.PI) dT -= TAU;
-  while (dT < -Math.PI) dT += TAU;
-  const o = { k: 0 };
-  flying = true;
-  controls.enabled = false;
+  const f = getView(); let dT = v.theta - f.theta; while (dT > Math.PI) dT -= TAU; while (dT < -Math.PI) dT += TAU;
+  const o = { k: 0 }; flying = true; controls.enabled = false;
   camTween = gsap.to(o, {
-    k: 1, duration: dur, ease: 'power3.inOut',
-    onUpdate: () => {
-      const arc = Math.sin(o.k * Math.PI) * 0.12;
-      applyView({
-        target: f.target.clone().lerp(v.target, o.k),
-        radius: f.radius + (v.radius - f.radius) * o.k,
-        phi: Math.max(0.28, f.phi + (v.phi - f.phi) * o.k - arc),
-        theta: f.theta + dT * o.k
-      });
-    },
+    k: 1, duration: STATE.reducedMotion ? 0.01 : dur, ease: 'power3.inOut',
+    onUpdate: () => applyView({ target: f.target.clone().lerp(v.target, o.k), radius: f.radius + (v.radius - f.radius) * o.k, phi: Math.max(0.28, f.phi + (v.phi - f.phi) * o.k - Math.sin(o.k * Math.PI) * 0.12), theta: f.theta + dT * o.k }),
     onComplete: () => { flying = false; controls.enabled = true; controls.update(); if (done) done(); }
   });
 }
+function zoomBy(f) { const v = getView(); v.radius = THREE.MathUtils.clamp(v.radius * f, controls.minDistance, controls.maxDistance); flyTo(v, 0.55); }
 
-function zoomBy(factor) {
-  const v = getView();
-  v.radius = THREE.MathUtils.clamp(v.radius * factor, controls.minDistance, controls.maxDistance);
-  flyTo(v, 0.55);
-}
-
-/* ---------------- Pins (Avoid Header, Panel, and Collisions) ---------------- */
-const $ = (id) => document.getElementById(id);
-let selected = null, hovered = null;
-
-const pinEls = MONUMENTS.map((m, i) => {
-  const b = document.createElement('button');
-  b.className = 'pin';
-  b.title = `Jump to ${m.name} (${i + 1})`;
-  b.innerHTML = `<b>${i + 1}</b><span>${m.name}</span>`;
-  b.onclick = () => selectMonument(m);
-  $('pins').appendChild(b);
-  return b;
-});
-
-function boxesOverlap(a, b, pad = 6) {
-  return Math.abs(a.x - b.x) < (a.w + b.w) * 0.5 + pad && Math.abs(a.y - b.y) < (a.h + b.h) * 0.5 + pad;
-}
-
-function updatePins() {
-  const hdrRect = $('hdr').getBoundingClientRect();
-  const minTop = hdrRect.bottom + 18;
-  const panelOpen = $('panel').classList.contains('show');
-  const pRect = panelOpen ? $('panel').getBoundingClientRect() : null;
-
-  const v = new THREE.Vector3();
-  const items = [];
-  MONUMENTS.forEach((m, i) => {
-    v.set(m.c[0], m.yPin, m.c[1]).project(camera);
-    const el = pinEls[i];
-    if (v.z > 1) { el.style.display = 'none'; return; }
-    el.style.display = 'inline-flex';
-    items.push({
-      m, el,
-      x: (v.x * 0.5 + 0.5) * innerWidth,
-      y: (-v.y * 0.5 + 0.5) * innerHeight,
-      w: el.offsetWidth || 120,
-      h: el.offsetHeight || 26,
-      hidden: false
-    });
-  });
-
-  // Gentle vertical separation pass
-  items.sort((a, b) => a.y - b.y);
-  for (let pass = 0; pass < 3; pass++) {
-    for (let i = 0; i < items.length; i++) {
-      for (let j = i + 1; j < items.length; j++) {
-        const a = items[i], b = items[j];
-        if (boxesOverlap(a, b, 6)) {
-          const push = ((a.h + b.h) * 0.5 + 6 - Math.abs(b.y - a.y)) * 0.55;
-          if (b.y >= a.y) { a.y -= push; b.y += push; } else { a.y += push; b.y -= push; }
-        }
-      }
-    }
-  }
-
-  // Clamp below header and hide any pin colliding with header, detail panel, or another pin
-  const placed = [];
-  for (const it of items) {
-    it.x = THREE.MathUtils.clamp(it.x, it.w * 0.5 + 12, innerWidth - it.w * 0.5 - 12);
-    if (it.y - it.h < minTop) it.y = minTop + it.h;
-    if (it.y > innerHeight - 36) it.y = innerHeight - 36;
-
-    const left = it.x - it.w * 0.5, right = it.x + it.w * 0.5, top = it.y - it.h, bot = it.y;
-    const hitsPanel = pRect && !(right < pRect.left - 8 || left > pRect.right + 8 || bot < pRect.top - 8 || top > pRect.bottom + 8);
-    const hitsPlaced = placed.some(p => boxesOverlap(it, p, 4));
-
-    if ((hitsPanel || hitsPlaced) && selected !== it.m) {
-      it.el.style.display = 'none';
-      continue;
-    }
-    placed.push(it);
-    it.el.style.left = it.x + 'px';
-    it.el.style.top = it.y + 'px';
-    it.el.classList.toggle('on', selected === it.m);
-    it.el.classList.toggle('hov', hovered === it.m);
-  }
-}
-
-function updateDimming(active) {
-  gsap.to(uDimBase, { value: active ? 0.62 : 1.0, duration: 0.6 });
-  for (const m of MONUMENTS) {
-    gsap.to(m.dim, { value: !active || m === active ? 1.0 : 0.62, duration: 0.6 });
-  }
-}
-
-function selectMonument(m) {
-  selected = m;
-  playTone(580, 0.045, 0.22);
-  updateDimming(m);
-  $('pIdx').textContent = `${String(m.i + 1).padStart(2, '0')} / 07`;
-  $('pTitle').textContent = m.name;
-  $('pTag').textContent = m.tagline;
-  $('pDesc').textContent = m.intro;
-  $('pFeats').innerHTML = m.features.map(([k, d]) => `<li><strong>${k}:</strong> ${d}</li>`).join('');
-  $('pDyk').textContent = m.dyk;
-  $('panel').classList.add('show');
-
-  const c = m.cam;
-  const target = new THREE.Vector3(...c.target);
-  if (innerWidth > 900) target.add(new THREE.Vector3(Math.cos(c.theta), 0, -Math.sin(c.theta)).multiplyScalar(c.r * 0.14));
-  flyTo({ target, radius: c.r, phi: c.phi, theta: c.theta }, 1.8);
-}
-
-function deselectMonument() {
-  selected = null;
-  updateDimming(null);
-  $('panel').classList.remove('show');
-  flyTo(homeView(), 1.5);
-}
-
-/* ---------------- Raycast Hover & Click ---------------- */
-const raycaster = new THREE.Raycaster();
-const mouse = new THREE.Vector2();
-let downPos = null;
-
-canvas.addEventListener('pointermove', (e) => {
-  mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  raycaster.setFromCamera(mouse, camera);
-  const hits = raycaster.intersectObjects(PICK, false);
-  const next = hits.length ? hits[0].object.userData.monument : null;
-  if (hovered !== next) {
-    if (hovered && hovered.group) gsap.to(hovered.group.position, { y: 0, duration: 0.25 });
-    hovered = next;
-    if (hovered && hovered.group) gsap.to(hovered.group.position, { y: 0.35, duration: 0.25 });
-    canvas.style.cursor = hovered ? 'pointer' : 'grab';
-  }
-});
-
-canvas.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
-canvas.addEventListener('pointerup', (e) => {
-  if (!downPos || Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
-  if (hovered) selectMonument(hovered);
-});
-
-/* ---------------- ScrollTrigger Story Chapters ---------------- */
-const STORY_VIEWS = [
-  { target: new THREE.Vector3(-12, 4, 2), radius: 86, phi: 0.96, theta: 0.9 },
-  { target: new THREE.Vector3(-1, 10, -8), radius: 58, phi: 0.88, theta: 0.55 },
-  { target: new THREE.Vector3(-6, 6, 4), radius: 64, phi: 0.92, theta: 1.1 },
-  { target: new THREE.Vector3(10, 4, 12), radius: 56, phi: 0.85, theta: -0.4 }
+/* ============================================================================
+   CHRONICLE (11 Chapters, Master GSAP Timeline, Reversible Construction Reveal)
+   ============================================================================ */
+const CHRONICLE = [
+  { id: 'hill-settlement', year: 'Early period, date uncertain', title: 'The hill and early settlement.', target: 'wide', confidence: 'tradition', reveal: ['terrain', 'walls'], partialWalls: true,
+    caption: 'Chittorgarh rises on an elongated rocky hill supplied by natural springs. While the plateau topography is documented, stories of its earliest settlement rest on tradition.' },
+  { id: 'founding-legend', year: 'Legendary', title: 'A traditional founding story.', target: 'wide', confidence: 'legend', reveal: [],
+    caption: 'Local tradition attributes the earliest fortifications to the Mori rulers and figures of epic legend before the rise of Mewar.' },
+  { id: 'guhil-sisodia', year: 'Medieval period, approximate', title: 'Seat of the Mewar kingdom.', target: 'walls', confidence: 'approximate', reveal: ['walls', 'seven-gates'],
+    caption: 'Under the Guhila and Sisodia rulers, the hilltop grew into the principal seat of Mewar, ringed by battlements and seven western gateways.' },
+  { id: 'kirti-stambh-chapter', year: 'c. 12th century, tradition', title: 'Kirti Stambh, a Jain tower.', target: 'kirti-stambh', confidence: 'tradition', reveal: ['kirti-stambh'],
+    caption: 'On the northern ridge stands Kirti Stambh, a slimmer seven-storey Jain tower traditionally associated with a 12th-century merchant patron.' },
+  { id: 'vijay-stambh-chapter', year: 'c. 1440s, approximate', title: 'Vijay Stambh, the Tower of Victory.', target: 'vijay-stambh', confidence: 'approximate', reveal: ['vijay-stambh'],
+    caption: 'Built under Rana Kumbha around the 1440s to commemorate a regional victory, the nine-storey tower became the fort’s tallest landmark.' },
+  { id: 'palaces-chapter', year: '15th century, approximate', title: 'The royal palaces and temples.', target: 'rana-kumbha-palace', confidence: 'documented', reveal: ['rana-kumbha-palace', 'kalika-mata-temple'],
+    caption: 'During the 15th century, court life flourished inside the ramparts. Multi-level courtyard palaces and sanctuaries like Kalika Mata Temple expanded across the plateau.' },
+  { id: 'padmini-chapter', year: 'Medieval, approximate', title: 'Padmini Palace and the lake.', target: 'padmini-palace', confidence: 'legend', reveal: ['padmini-palace', 'gaumukh-reservoir'],
+    caption: 'Beside a southern water pool stands Padmini Palace, near stepped tanks such as Gaumukh Reservoir. The site is documented, while the Padmini story is legend.' },
+  { id: 'sieges-chapter', year: '1303, 1535, 1568', title: 'Sieges of the fort.', target: 'walls', confidence: 'documented', extraConf: 'Legend (Padmini story)', siege: true, reveal: [],
+    caption: 'Chittorgarh faced major sieges in 1303, 1535, and 1568, enduring prolonged encirclements that reshaped the political history of Mewar.' },
+  { id: 'udaipur-chapter', year: '1559 onward', title: 'The capital moves to Udaipur.', target: 'wide', confidence: 'documented', reveal: [],
+    caption: 'Following the mid-16th-century conflicts, Mewar’s royal capital shifted to Udaipur, leaving the hilltop fort’s palaces quiet.' },
+  { id: 'unesco-chapter', year: '2013', title: 'Recognition as a World Heritage Site.', target: 'wide', confidence: 'documented', unesco: true, reveal: ['all'],
+    caption: 'In 2013, Chittorgarh Fort was inscribed on the UNESCO World Heritage List as part of the Hill Forts of Rajasthan.' },
+  { id: 'present-chapter', year: 'Present', title: 'Today.', target: 'wide', confidence: 'documented', reveal: ['all'],
+    caption: 'Today the fort stands as a major protected heritage monument and an enduring symbol of Rajasthan’s architectural history.' }
 ];
-const STORY_NAMES = ['Hill & Walls', 'The Towers', 'The Palaces', 'Water & Temples'];
 
-function setupStory() {
-  const rail = $('rail');
-  STORY_NAMES.forEach((name, idx) => {
-    const b = document.createElement('button');
-    b.className = 'r-dot';
-    b.title = `Scroll to ${name}`;
-    b.innerHTML = `<i></i><span>0${idx + 1} ${name}</span>`;
-    b.onclick = () => document.querySelectorAll('.chap')[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
-    rail.appendChild(b);
-  });
+const REVEAL_TARGETS = ['seven-gates', 'vijay-stambh', 'kirti-stambh', 'rana-kumbha-palace', 'padmini-palace', 'gaumukh-reservoir', 'kalika-mata-temple'];
+let chrTimer = null, masterTL = null;
 
-  if (!window.ScrollTrigger) return;
-  const chaps = [...document.querySelectorAll('.chap')];
-  ScrollTrigger.create({
-    trigger: '#story',
-    start: 'top 75%',
-    end: 'bottom 20%',
-    onToggle: (self) => rail.classList.toggle('show', self.isActive)
-  });
-
-  chaps.forEach((el, idx) => {
-    ScrollTrigger.create({
-      trigger: el,
-      start: 'top 60%',
-      end: 'bottom 40%',
-      onEnter: () => activateChapter(idx),
-      onEnterBack: () => activateChapter(idx)
-    });
-  });
-}
-
-function activateChapter(idx) {
-  document.querySelectorAll('.r-dot').forEach((d, i) => d.classList.toggle('on', i === idx));
-  if (!selected) flyTo(STORY_VIEWS[idx], 1.6);
-}
-
-/* ---------------- Controls, Keyboard & Intro ---------------- */
-function placeKnob() {
-  const btn = isNight ? $('btnNight') : $('btnDay');
-  const k = $('knob');
-  k.style.width = btn.offsetWidth + 'px';
-  k.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
-}
-
-const KEYS = {};
-addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase();
-  KEYS[k] = true;
-  if (chrOpen) {
-    if (e.code === 'Space') { e.preventDefault(); toggleChrPlay(); return; }
-    if (e.key === 'ArrowRight') { e.preventDefault(); stepChronicle(1); return; }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); stepChronicle(-1); return; }
+function applyRevealState(chapIdx) {
+  const revealed = new Set();
+  for (let i = 0; i <= chapIdx; i++) {
+    for (const r of CHRONICLE[i].reveal) {
+      if (r === 'all') REVEAL_TARGETS.forEach(id => revealed.add(id));
+      else revealed.add(r);
+    }
   }
-  if (k >= '1' && k <= '7') selectMonument(MONUMENTS[Number(k) - 1]);
-  if (k === 'm') setSound(!soundOn);
-  if (k === 'f') {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-    else document.exitFullscreen?.();
-  }
-  if (k === 'escape') {
-    if (document.body.classList.contains('presenting')) setPresent(false);
-    else if (chrOpen) closeChronicle();
-    else if (selected) deselectMonument();
-  }
-});
-addEventListener('keyup', (e) => { KEYS[e.key.toLowerCase()] = false; });
+  const newlyRevealed = new Set(CHRONICLE[chapIdx].reveal.flatMap(r => r === 'all' ? REVEAL_TARGETS : [r]));
+  if (masterTL) masterTL.kill();
+  masterTL = gsap.timeline();
 
-function keyboardCamera(dt) {
-  if (flying) return;
-  const fwd = (KEYS.w || KEYS.arrowup ? 1 : 0) - (KEYS.s || KEYS.arrowdown ? 1 : 0);
-  const side = (KEYS.d || KEYS.arrowright ? 1 : 0) - (KEYS.a || KEYS.arrowleft ? 1 : 0);
-  if (!fwd && !side) return;
-  pauseAutoOrbit();
-  const v = getView();
-  const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-  dir.y = 0; dir.normalize();
-  const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-  const speed = dt * Math.max(14, v.radius * 0.35);
-  v.target.addScaledVector(dir, fwd * speed).addScaledVector(right, side * speed);
-  v.target.x = THREE.MathUtils.clamp(v.target.x, -36, 26);
-  v.target.z = THREE.MathUtils.clamp(v.target.z, -30, 30);
-  applyView(v);
-}
-
-$('btnSound').onclick = () => setSound(!soundOn);
-$('btnDay').onclick = () => setNight(false);
-$('btnNight').onclick = () => setNight(true);
-$('btnReset').onclick = () => deselectMonument();
-$('btnChronicle').onclick = () => chrOpen ? closeChronicle() : openChronicle();
-$('btnPresent').onclick = () => setPresent(!document.body.classList.contains('presenting'));
-$('chrPlay').onclick = () => toggleChrPlay();
-$('chrPrev').onclick = () => stepChronicle(-1);
-$('chrNext').onclick = () => stepChronicle(1);
-$('chrClose').onclick = () => closeChronicle();
-$('chrScrub').oninput = (e) => {
-  const idx = Math.round((Number(e.target.value) / 100) * (CHRONICLE.length - 1));
-  goToChapter(idx, false);
-};
-
-/* ---------------- Chronicle Controller & Gate Sequence ---------------- */
-let chrOpen = false, chrPlaying = false, chrIdx = 0, chrTimer = null, gateTimers = [];
-
-function buildChronicleDots() {
-  const wrap = $('chrDots');
-  CHRONICLE.forEach((ch, i) => {
-    const b = document.createElement('button');
-    b.className = 'chr-dot';
-    b.title = `${ch.year} — ${ch.title}`;
-    b.innerHTML = `<i></i><span>${ch.year.replace(/\(approx\.\)/i, '').trim()}</span>`;
-    b.onclick = () => goToChapter(i, chrPlaying);
-    wrap.appendChild(b);
+  let delayAcc = 0;
+  REVEAL_TARGETS.forEach((id) => {
+    const grp = M_BY_ID[id].group;
+    if (!grp) return;
+    if (revealed.has(id)) {
+      grp.visible = true;
+      if (newlyRevealed.has(id) && grp.scale.y < 0.99) {
+        grp.scale.y = 0.02;
+        masterTL.to(grp.scale, { y: 1, duration: STATE.reducedMotion ? 0.01 : 1.6, ease: 'power2.out' }, delayAcc);
+        delayAcc += 0.3;
+      } else {
+        masterTL.to(grp.scale, { y: 1, duration: 0.4 }, 0);
+      }
+    } else {
+      masterTL.to(grp.scale, { y: 0.02, duration: 0.35, onComplete: () => { if (!revealed.has(id)) grp.visible = false; } }, 0);
+    }
   });
 }
+
+function goToChapter(idx, keepPlaying = STATE.playing) {
+  STATE.chapterIdx = ((idx % CHRONICLE.length) + CHRONICLE.length) % CHRONICLE.length;
+  const ch = CHRONICLE[STATE.chapterIdx];
+  clearTimeout(chrTimer);
+  clearGateSeq();
+
+  document.querySelectorAll('.chr-dot').forEach((d, i) => d.classList.toggle('on', i === STATE.chapterIdx));
+  $('chrScrub').value = Math.round((STATE.chapterIdx / (CHRONICLE.length - 1)) * 100);
+  $('siegeDim').classList.toggle('on', Boolean(ch.siege));
+  showCaption(ch);
+  playChapterChime();
+
+  if (STATE.mode === 'chronicle' || STATE.mode === 'present') applyRevealState(STATE.chapterIdx);
+
+  if (ch.target === 'gates') runGateSequence();
+  else if (ch.target === 'wide' || ch.target === 'walls') {
+    updateDimming(null);
+    flyTo(ch.target === 'walls' ? { target: new THREE.Vector3(-12, 5, 0), radius: 78, phi: 0.92, theta: -0.9 } : homeView(), 1.8);
+  } else if (M_BY_ID[ch.target]) {
+    const m = M_BY_ID[ch.target]; updateDimming(m);
+    flyTo({ target: new THREE.Vector3(...m.cam.target), radius: m.cam.r, phi: m.cam.phi, theta: m.cam.theta }, 1.8);
+  }
+
+  if (keepPlaying) {
+    chrTimer = setTimeout(() => {
+      if (STATE.mode === 'present' && STATE.chapterIdx === CHRONICLE.length - 1) goToChapter(0, true);
+      else if (STATE.chapterIdx < CHRONICLE.length - 1) goToChapter(STATE.chapterIdx + 1, true);
+      else toggleChrPlay(false);
+    }, CONFIG.chapterSec * 1000);
+  }
+}
+
+function toggleChrPlay(force) {
+  STATE.playing = force !== undefined ? force : !STATE.playing;
+  $('chrPlay').textContent = STATE.playing ? 'Pause' : 'Play';
+  $('chrPlay').classList.toggle('on', STATE.playing);
+  clearTimeout(chrTimer);
+  if (STATE.playing) chrTimer = setTimeout(() => goToChapter(STATE.chapterIdx + 1, true), CONFIG.chapterSec * 1000);
+}
+
+/* ============================================================================
+   GATES (14s CatmullRomCurve3 Sequence + Amber Plaque Glow)
+   ============================================================================ */
+let gateAnim = null, gateTimers = [], gateLight, gateBeacon;
 
 function clearGateSeq() {
-  gateTimers.forEach(t => clearTimeout(t));
-  gateTimers = [];
+  if (gateAnim) { gateAnim.kill(); gateAnim = null; }
+  gateTimers.forEach(t => clearTimeout(t)); gateTimers = [];
   $('gateSeq').classList.remove('show');
   if (gateBeacon) gateBeacon.visible = false;
   if (gateLight) gateLight.intensity = 0;
@@ -2011,223 +1548,541 @@ function clearGateSeq() {
 function runGateSequence() {
   clearGateSeq();
   const box = $('gateSeq'), list = $('gList');
-  list.innerHTML = '';
-  box.classList.add('show');
-  GATES.forEach((g, i) => {
-    const t = setTimeout(() => {
-      if (!chrOpen) return;
-      $('gCount').textContent = `${i + 1} / 7 · ${g.name}`;
-      $('gName').textContent = g.name;
-      $('gPos').textContent = g.posDesc;
-      if (gateBeacon) { gateBeacon.position.set(g.x, g.y + 1.6, g.z); gateBeacon.visible = true; }
-      if (gateLight) { gateLight.position.set(g.x, g.y + 3.2, g.z); gateLight.intensity = 24; }
-      flyTo({ target: new THREE.Vector3(g.x, g.y + 2, g.z), radius: 22, phi: 0.9, theta: -0.75 + i * 0.12 }, 0.9);
-      playTone(460 + i * 35, 0.03, 0.2);
-      if (i === GATES.length - 1) {
-        const tList = setTimeout(() => {
-          $('gCount').textContent = 'All 7 Gates (Padan Pol → Ram Pol)';
-          $('gName').textContent = 'The Seven Pols';
-          $('gPos').textContent = 'Traditional names (verify with ASI):';
-          list.innerHTML = GATES.map((gt, k) => `<li><strong>${k + 1}. ${gt.name}</strong> — ${gt.posDesc}</li>`).join('');
-          const tFade = setTimeout(() => clearGateSeq(), 4000);
-          gateTimers.push(tFade);
-        }, 900);
-        gateTimers.push(tFadeOrKeep(tList));
+  list.innerHTML = ''; box.classList.add('show');
+  let lastGate = -1;
+  const o = { u: 0 };
+  if (camTween) camTween.kill();
+  pauseAutoOrbit();
+  flying = true; controls.enabled = false;
+
+  gateAnim = gsap.to(o, {
+    u: 1,
+    duration: STATE.reducedMotion ? 0.5 : CONFIG.gateCurveSec,
+    ease: 'none',
+    onUpdate: () => {
+      const pt = gateCurve.getPointAt(o.u);
+      // Offset camera safely above and outside the western slope so it never clips a wall
+      const camPos = new THREE.Vector3(pt.x - 16, pt.y + 8.5, pt.z + 10);
+      controls.target.copy(pt);
+      camera.position.copy(camPos);
+      camera.lookAt(pt);
+
+      const gi = Math.min(GATES.length - 1, Math.floor(o.u * GATES.length));
+      if (gi !== lastGate) {
+        lastGate = gi;
+        const g = GATES[gi];
+        $('gCount').textContent = `${gi + 1} / 7 · ${g.name}`;
+        $('gName').textContent = g.name;
+        $('gPos').textContent = g.posDesc;
+        if (gateBeacon) { gateBeacon.position.set(g.x, g.y + 1.6, g.z); gateBeacon.visible = true; }
+        if (gateLight) { gateLight.position.set(g.x, g.y + 3.2, g.z); gateLight.intensity = 26; }
+        if (GATE_PLAQUES[gi]) {
+          const pq = GATE_PLAQUES[gi]; pq.mat.emissiveIntensity = 1.3; pq.litUntil = performance.now() + 1200;
+          gateTimers.push(setTimeout(() => { pq.mat.emissiveIntensity = STATE.theme === 'night' ? 0.45 : 0; }, 1200));
+        }
+        playPinTone(440 + gi * 36);
       }
-    }, i * 1050);
-    gateTimers.push(t);
+    },
+    onComplete: () => {
+      flying = false; controls.enabled = true; controls.update();
+      $('gCount').textContent = 'All 7 Gates (Padan Pol → Ram Pol)';
+      $('gName').textContent = 'The Seven Pols';
+      $('gPos').textContent = 'Traditional names (verify with ASI):';
+      list.innerHTML = GATES.map((gt, k) => `<li><strong>${k + 1}. ${gt.name}</strong></li>`).join('');
+      gateTimers.push(setTimeout(() => clearGateSeq(), 4000));
+    }
   });
 }
-const tFadeOrKeep = (x) => x;
 
-function showCaption(ch) {
-  const cap = $('chrCaption');
-  cap.classList.add('out');
-  setTimeout(() => {
-    $('chrYear').textContent = ch.year;
-    const badge = $('chrConf');
-    const lbl = ch.label || 'Documented';
-    badge.textContent = lbl;
-    badge.className = 'chr-badge mono' + (ch.label ? ' warn' : '');
-    $('chrTitle').textContent = ch.title;
-    $('chrText').textContent = ch.caption;
-    cap.classList.remove('out');
-    cap.classList.add('show');
-  }, cap.classList.contains('show') ? 380 : 10);
-}
-
-function goToChapter(idx, keepPlaying = true) {
-  chrIdx = (idx + CHRONICLE.length) % CHRONICLE.length;
-  const ch = CHRONICLE[chrIdx];
-  clearTimeout(chrTimer);
-  clearGateSeq();
-
-  document.querySelectorAll('.chr-dot').forEach((d, i) => d.classList.toggle('on', i === chrIdx));
-  $('chrScrub').value = Math.round((chrIdx / (CHRONICLE.length - 1)) * 100);
-  showCaption(ch);
-
-  if (ch.gateSeq) {
-    runGateSequence();
-  } else if (ch.target === 'wide') {
-    updateDimming(null);
-    flyTo(homeView(), 1.8);
-  } else if (M_BY_ID[ch.target]) {
-    const m = M_BY_ID[ch.target];
-    updateDimming(m);
-    const c = m.cam;
-    flyTo({ target: new THREE.Vector3(...c.target), radius: c.r, phi: c.phi, theta: c.theta }, 1.8);
-  }
-
-  if (keepPlaying) {
-    chrTimer = setTimeout(() => goToChapter(chrIdx + 1, true), 9000);
-  }
-}
-
-function toggleChrPlay(force) {
-  chrPlaying = force !== undefined ? force : !chrPlaying;
-  $('chrPlay').textContent = chrPlaying ? 'Pause' : 'Play';
-  $('chrPlay').classList.toggle('on', chrPlaying);
-  clearTimeout(chrTimer);
-  if (chrPlaying) chrTimer = setTimeout(() => goToChapter(chrIdx + 1, true), 9000);
-}
-
-function stepChronicle(dir) { goToChapter(chrIdx + dir, chrPlaying); }
-
-function openChronicle() {
-  chrOpen = true;
-  if (selected) { selected = null; $('panel').classList.remove('show'); }
-  $('btnChronicle').classList.add('on');
-  $('btnChronicle').setAttribute('aria-pressed', 'true');
-  $('chronicleBar').classList.add('show');
-  goToChapter(chrIdx, true);
-  toggleChrPlay(true);
-}
-
-function closeChronicle() {
-  chrOpen = false;
-  toggleChrPlay(false);
-  clearGateSeq();
-  updateDimming(null);
-  $('btnChronicle').classList.remove('on');
-  $('btnChronicle').setAttribute('aria-pressed', 'false');
-  $('chronicleBar').classList.remove('show');
-  $('chrCaption').classList.remove('show');
-}
-
-function setPresent(on) {
-  document.body.classList.toggle('presenting', on);
-  $('btnPresent').classList.toggle('on', on);
-  $('btnPresent').setAttribute('aria-pressed', String(on));
-  if (on && !chrOpen) openChronicle();
-}
-$('btnFs').onclick = () => {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-  else document.exitFullscreen?.();
-};
-$('zIn').onclick = () => zoomBy(0.74);
-$('zOut').onclick = () => zoomBy(1.35);
-$('pClose').onclick = () => deselectMonument();
-$('pPrev').onclick = () => selectMonument(MONUMENTS[(selected.i + 6) % 7]);
-$('pNext').onclick = () => selectMonument(MONUMENTS[(selected.i + 1) % 7]);
-
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  placeKnob();
+/* ============================================================================
+   PINS (Screen-Space Projection & Collision Avoidance)
+   ============================================================================ */
+const pinEls = MONUMENTS.map((m, i) => {
+  const b = document.createElement('button');
+  b.className = 'pin'; b.title = `Jump to ${m.name} (${i + 1})`;
+  b.innerHTML = `<b>${i + 1}</b><span>${m.name}</span>`;
+  b.onclick = () => selectMonument(m);
+  $('pins').appendChild(b); return b;
 });
 
-function animateTitleLetters() {
-  const h1 = $('heroTitle');
-  const html = 'Chittorgarh <em>Fort</em>';
-  let inTag = false, out = '';
-  for (const ch of html) {
-    if (ch === '<') inTag = true;
-    if (inTag) { out += ch; if (ch === '>') inTag = false; }
-    else if (ch === ' ') out += ' ';
-    else out += `<span class="ch">${ch}</span>`;
-  }
-  h1.innerHTML = out;
-  h1.querySelectorAll('.ch').forEach((el, i) => setTimeout(() => el.classList.add('on'), 200 + i * 45));
+function boxesOverlap(a, b, pad = 6) {
+  return Math.abs(a.x - b.x) < (a.w + b.w) * 0.5 + pad && Math.abs(a.y - b.y) < (a.h + b.h) * 0.5 + pad;
 }
 
+function updatePins() {
+  if (STATE.mode === 'present') return;
+  const hdrRect = $('hdr').getBoundingClientRect();
+  const minTop = hdrRect.bottom + 18;
+  const pRect = $('panel').classList.contains('show') ? $('panel').getBoundingClientRect() : null;
+  const bRect = $('chronicleBar').classList.contains('show') ? $('chronicleBar').getBoundingClientRect() : null;
+
+  const v = new THREE.Vector3(), items = [];
+  MONUMENTS.forEach((m, i) => {
+    if (m.group && !m.group.visible) { pinEls[i].style.display = 'none'; return; }
+    v.set(m.c[0], m.yPin, m.c[1]).project(camera);
+    const el = pinEls[i];
+    if (v.z > 1) { el.style.display = 'none'; return; }
+    el.style.display = 'inline-flex';
+    items.push({ m, el, x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, w: el.offsetWidth || 120, h: el.offsetHeight || 26 });
+  });
+
+  items.sort((a, b) => a.y - b.y);
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        if (boxesOverlap(items[i], items[j], 6)) {
+          const push = ((items[i].h + items[j].h) * 0.5 + 6 - Math.abs(items[j].y - items[i].y)) * 0.55;
+          items[i].y -= push; items[j].y += push;
+        }
+      }
+    }
+  }
+
+  const placed = [];
+  for (const it of items) {
+    it.x = THREE.MathUtils.clamp(it.x, it.w * 0.5 + 12, innerWidth - it.w * 0.5 - 12);
+    if (it.y - it.h < minTop) it.y = minTop + it.h;
+    if (it.y > innerHeight - 36) it.y = innerHeight - 36;
+    const L = it.x - it.w * 0.5, R0 = it.x + it.w * 0.5, T = it.y - it.h, B = it.y;
+    const hitsPanel = pRect && !(R0 < pRect.left - 8 || L > pRect.right + 8 || B < pRect.top - 8 || T > pRect.bottom + 8);
+    const hitsBar = bRect && !(R0 < bRect.left - 8 || L > bRect.right + 8 || B < bRect.top - 8 || T > bRect.bottom + 8);
+    const hitsPlaced = placed.some(p => boxesOverlap(it, p, 4));
+    if ((hitsPanel || hitsBar || hitsPlaced) && STATE.selectedId !== it.m.id) { it.el.style.display = 'none'; continue; }
+    placed.push(it);
+    it.el.style.left = it.x + 'px'; it.el.style.top = it.y + 'px';
+    it.el.classList.toggle('on', STATE.selectedId === it.m.id);
+    it.el.classList.toggle('hov', STATE.hoveredId === it.m.id);
+  }
+}
+
+/* ============================================================================
+   UI (Captions, Header, Panels, Theme, Raycast Hover)
+   ============================================================================ */
+function showCaption(ch) {
+  const cap = $('chrCaption');
+  gsap.killTweensOf(cap);
+  gsap.to(cap, {
+    opacity: 0, duration: cap.style.opacity > 0.1 ? 0.4 : 0.01,
+    onComplete: () => {
+      $('chrYear').textContent = ch.year;
+      const badge = $('chrConf');
+      const mapLbl = { documented: 'Documented', tradition: 'Tradition', legend: 'Legend', approximate: 'Approximate date' };
+      badge.textContent = ch.extraConf || mapLbl[ch.confidence] || 'Documented';
+      badge.className = 'conf-pill ' + ch.confidence;
+      badge.style.display = ch.confidence === 'documented' && !ch.extraConf ? 'none' : 'inline-block';
+      cap.classList.toggle('unesco', Boolean(ch.unesco));
+      $('chrTitle').textContent = ch.title;
+      $('chrText').textContent = ch.caption;
+      gsap.fromTo(cap, { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: STATE.reducedMotion ? 0.01 : 0.6, ease: 'power2.out' });
+    }
+  });
+}
+
+function updateDimming(active) {
+  gsap.to(uDimBase, { value: active ? 0.62 : 1.0, duration: 0.6 });
+  for (const m of MONUMENTS) gsap.to(m.dim, { value: !active || m === active ? 1.0 : 0.62, duration: 0.6 });
+}
+
+function selectMonument(m, fromRoute = false) {
+  STATE.selectedId = m.id;
+  document.body.classList.add('panel-open');
+  playPinTone();
+  updateDimming(m);
+  $('pIdx').textContent = `${String(m.i + 1).padStart(2, '0')} / 07`;
+  $('pTitle').textContent = m.name;
+  $('pTag').textContent = m.tagline;
+  $('pDesc').textContent = m.intro;
+  $('pFeats').innerHTML = m.features.map(([k, d]) => `<li><strong>${k}:</strong> ${d}</li>`).join('');
+  $('pDyk').textContent = m.dyk;
+  $('panel').classList.add('show');
+  if (!fromRoute) setHash('/landmark/' + m.id);
+
+  if (m.id === 'seven-gates') runGateSequence();
+  else {
+    clearGateSeq();
+    const c = m.cam, target = new THREE.Vector3(...c.target);
+    if (innerWidth > 900) target.add(new THREE.Vector3(Math.cos(c.theta), 0, -Math.sin(c.theta)).multiplyScalar(c.r * 0.14));
+    flyTo({ target, radius: c.r, phi: c.phi, theta: c.theta }, 1.8);
+  }
+}
+
+function deselectMonument(fromRoute = false) {
+  STATE.selectedId = null;
+  document.body.classList.remove('panel-open');
+  clearGateSeq();
+  updateDimming(null);
+  $('panel').classList.remove('show');
+  if (!fromRoute) setHash('/');
+  flyTo(homeView(), 1.5);
+}
+
+const TH = { t: 0 };
+const HEMI_D = [new THREE.Color('#FFFDF5'), new THREE.Color('#C9B49A'), 1.15], HEMI_N = [new THREE.Color('#7A90C8'), new THREE.Color('#1A2138'), 0.85];
+const SUN_D = [new THREE.Color('#FFE5BF'), 2.2], SUN_N = [new THREE.Color('#A8BCFF'), 0.6];
+
+function applyTheme(t) {
+  uNight.value = t;
+  scene.background.copy(PAPER).lerp(NAVY, t);
+  scene.fog.color.copy(scene.background);
+  hemi.color.copy(HEMI_D[0]).lerp(HEMI_N[0], t); hemi.groundColor.copy(HEMI_D[1]).lerp(HEMI_N[1], t); hemi.intensity = HEMI_D[2] + (HEMI_N[2] - HEMI_D[2]) * t;
+  sun.color.copy(SUN_D[0]).lerp(SUN_N[0], t); sun.intensity = SUN_D[1] + (SUN_N[1] - SUN_D[1]) * t;
+  lineMat.color.copy(LINE_DAY).lerp(LINE_NIGHT, t); lineMat.opacity = 0.52 - t * 0.24;
+  for (const m of instMats) m.color.setRGB(1, 1, 1).lerp(new THREE.Color('#4A5570'), t);
+  for (const pl of lampLights) pl.intensity = t * 24;
+  const now = performance.now();
+  for (const p of GATE_PLAQUES) if (now > p.litUntil) p.mat.emissiveIntensity = t * 0.45;
+  updateAudioTheme(t);
+  renderer.shadowMap.needsUpdate = true;
+}
+
+function setTheme(name) {
+  const v = name === 'night';
+  STATE.theme = v ? 'night' : 'day';
+  document.body.classList.toggle('night', v);
+  $('btnDay').setAttribute('aria-pressed', String(!v));
+  $('btnNight').setAttribute('aria-pressed', String(v));
+  placeKnob();
+  gsap.to(TH, { t: v ? 1 : 0, duration: STATE.reducedMotion ? 0.01 : 1.8, ease: 'power2.inOut', onUpdate: () => applyTheme(TH.t) });
+}
+
+function placeKnob() {
+  const btn = STATE.theme === 'night' ? $('btnNight') : $('btnDay'), k = $('knob');
+  if (!btn || !btn.offsetWidth) return;
+  k.style.width = btn.offsetWidth + 'px'; k.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
+}
+
+/* Raycast Hover & Click */
+const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let downPos = null;
+canvas.addEventListener('pointermove', (e) => {
+  mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(PICK, false);
+  const next = hits.length ? hits[0].object.userData.monument : null;
+  if (STATE.hoveredId !== (next ? next.id : null)) {
+    if (STATE.hoveredId && M_BY_ID[STATE.hoveredId].group) gsap.to(M_BY_ID[STATE.hoveredId].group.position, { y: 0, duration: 0.25 });
+    STATE.hoveredId = next ? next.id : null;
+    if (next && next.group) gsap.to(next.group.position, { y: 0.2, duration: 0.25 });
+    canvas.style.cursor = next ? 'pointer' : 'grab';
+  }
+});
+canvas.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downPos || Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+  if (STATE.hoveredId) selectMonument(M_BY_ID[STATE.hoveredId]);
+});
+
+/* ============================================================================
+   AUDIO (Web Audio API: 2 Detuned Oscillators, LFO, Pentatonic Bells, Fade)
+   ============================================================================ */
+let audioCtx = null, masterGain = null, osc1 = null, osc2 = null, bellTimer = null;
+const PENTA = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+
+function ensureAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0;
+  masterGain.connect(audioCtx.destination);
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass'; filter.frequency.value = 240; filter.connect(masterGain);
+
+  const lfo = audioCtx.createOscillator(), lfoGain = audioCtx.createGain();
+  lfo.frequency.value = 0.08; lfoGain.gain.value = 80;
+  lfo.connect(lfoGain); lfoGain.connect(filter.frequency); lfo.start();
+
+  osc1 = audioCtx.createOscillator(); osc2 = audioCtx.createOscillator();
+  osc1.type = 'sine'; osc2.type = 'triangle';
+  osc1.frequency.value = 110; osc2.frequency.value = 110.6;
+  const dGain = audioCtx.createGain(); dGain.gain.value = 0.35;
+  osc1.connect(dGain); osc2.connect(dGain); dGain.connect(filter);
+  osc1.start(); osc2.start();
+}
+
+function scheduleBell() {
+  clearTimeout(bellTimer);
+  if (!STATE.sound) return;
+  bellTimer = setTimeout(() => {
+    if (STATE.sound && audioCtx && !document.hidden) {
+      playRawTone(pick(PENTA), 0.14, 1.2, 'sine');
+    }
+    scheduleBell();
+  }, 15000 + Math.random() * 10000);
+}
+
+function setSound(on) {
+  STATE.sound = on;
+  $('btnSound').classList.toggle('on', on);
+  $('btnSound').setAttribute('aria-pressed', String(on));
+  $('soundLbl').textContent = on ? 'Sound On' : 'Sound Off';
+  if (on) {
+    ensureAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    masterGain.gain.setTargetAtTime(0.15, audioCtx.currentTime, 0.1);
+    scheduleBell();
+  } else {
+    clearTimeout(bellTimer);
+    if (audioCtx && masterGain) masterGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.1);
+  }
+}
+
+function updateAudioTheme(t) {
+  if (!osc1 || !audioCtx) return;
+  const base = 110 - t * 14;
+  osc1.frequency.setTargetAtTime(base, audioCtx.currentTime, 0.4);
+  osc2.frequency.setTargetAtTime(base + 0.6, audioCtx.currentTime, 0.4);
+}
+
+function playRawTone(freq, vol, dur, type = 'triangle') {
+  if (!STATE.sound || !audioCtx || document.hidden) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+  o.connect(g); g.connect(masterGain); o.start(); o.stop(audioCtx.currentTime + dur);
+}
+function playPinTone(freq = 540) { playRawTone(freq, 0.25, 0.15, 'triangle'); }
+function playChapterChime() {
+  if (!STATE.sound || !audioCtx) return;
+  playRawTone(392, 0.18, 0.22, 'sine');
+  setTimeout(() => playRawTone(523.25, 0.16, 0.3, 'sine'), 110);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && STATE.sound && audioCtx && masterGain) masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+  else if (!document.hidden && STATE.sound && audioCtx && masterGain) masterGain.gain.setTargetAtTime(0.15, audioCtx.currentTime, 0.15);
+});
+
+/* ============================================================================
+   ROUTER (Hash Routes: #/, #/chronicle, #/landmark/<id>, #/present)
+   ============================================================================ */
+function setHash(path) { if (location.hash !== '#' + path) location.hash = path; }
+
+function applyRoute() {
+  const h = (location.hash || '#/').replace(/^#/, '');
+  if (h === '/present') enterMode('present', true);
+  else if (h === '/chronicle') enterMode('chronicle', true);
+  else {
+    const m = h.match(/^\/landmark\/([\w-]+)/);
+    if (m && M_BY_ID[m[1]]) {
+      enterMode('explore', true);
+      selectMonument(M_BY_ID[m[1]], true);
+    } else {
+      enterMode('explore', true);
+    }
+  }
+}
+
+function enterMode(mode, fromRoute = false) {
+  STATE.mode = mode;
+  document.body.classList.toggle('presenting', mode === 'present');
+  $('btnChronicle').classList.toggle('on', mode === 'chronicle');
+  $('btnPresent').classList.toggle('on', mode === 'present');
+  $('chronicleBar').classList.toggle('show', mode === 'chronicle' || mode === 'present');
+
+  if (mode === 'explore') {
+    toggleChrPlay(false);
+    clearGateSeq();
+    $('siegeDim').classList.remove('on');
+    gsap.to($('chrCaption'), { opacity: 0, duration: 0.3 });
+    REVEAL_TARGETS.forEach(id => { const g = M_BY_ID[id].group; if (g) { g.visible = true; g.scale.y = 1; } });
+    if (!fromRoute) setHash('/');
+  } else {
+    if (STATE.selectedId) deselectMonument(true);
+    if (!fromRoute) setHash(mode === 'present' ? '/present' : '/chronicle');
+    goToChapter(mode === 'present' ? 0 : STATE.chapterIdx, true);
+    toggleChrPlay(true);
+  }
+}
+
+/* ============================================================================
+   MOBILE & SCROLL STORY
+   ============================================================================ */
+function setupStoryAndChronicleUI() {
+  const dots = $('chrDots'), storyEl = $('story'), rail = $('rail');
+  CHRONICLE.forEach((ch, i) => {
+    const b = document.createElement('button');
+    b.className = 'chr-dot'; b.title = `${ch.year} — ${ch.title}`;
+    b.innerHTML = `<i></i><span>${ch.year.split(',')[0]}</span>`;
+    b.onclick = () => goToChapter(i, STATE.playing);
+    dots.appendChild(b);
+
+    const art = document.createElement('article');
+    art.className = 'chap'; art.dataset.ch = String(i);
+    art.innerHTML = `<div class="s-card"><div class="mono">${ch.year}</div><h2>${ch.title}</h2><p>${ch.caption}</p></div>`;
+    storyEl.appendChild(art);
+
+    const rd = document.createElement('button');
+    rd.className = 'r-dot'; rd.title = ch.title;
+    rd.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span><i></i>`;
+    rd.onclick = () => art.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    rail.appendChild(rd);
+  });
+
+  if (window.ScrollTrigger) {
+    ScrollTrigger.create({ trigger: '#story', start: 'top 75%', end: 'bottom 20%', onToggle: (s) => rail.classList.toggle('show', s.isActive) });
+    [...storyEl.querySelectorAll('.chap')].forEach((el, idx) => {
+      ScrollTrigger.create({
+        trigger: el, start: 'top 60%', end: 'bottom 40%',
+        onEnter: () => activateScrollChapter(idx),
+        onEnterBack: () => activateScrollChapter(idx)
+      });
+    });
+  }
+}
+
+function activateScrollChapter(idx) {
+  document.querySelectorAll('.r-dot').forEach((d, i) => d.classList.toggle('on', i === idx));
+  if (STATE.mode === 'explore' && !STATE.selectedId) {
+    const ch = CHRONICLE[idx];
+    if (ch.target === 'wide' || ch.target === 'walls') flyTo(homeView(), 1.6);
+    else if (M_BY_ID[ch.target]) { const c = M_BY_ID[ch.target].cam; flyTo({ target: new THREE.Vector3(...c.target), radius: c.r, phi: c.phi, theta: c.theta }, 1.6); }
+  }
+}
+
+/* ============================================================================
+   LOOP (Animation, Pin Projection, Adaptive Performance)
+   ============================================================================ */
+const clock = new THREE.Clock(), KEYS = {};
+let frame = 0, fpsAcc = 0, fpsN = 0;
+
+function keyboardCamera(dt) {
+  if (flying) return;
+  const fwd = (KEYS.w || KEYS.arrowup ? 1 : 0) - (KEYS.s || KEYS.arrowdown ? 1 : 0);
+  const side = (KEYS.d || KEYS.arrowright ? 1 : 0) - (KEYS.a || KEYS.arrowleft ? 1 : 0);
+  if (!fwd && !side) return;
+  pauseAutoOrbit();
+  const v = getView(), dir = new THREE.Vector3();
+  camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+  const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+  const speed = dt * Math.max(14, v.radius * 0.35);
+  v.target.addScaledVector(dir, fwd * speed).addScaledVector(right, side * speed);
+  v.target.x = THREE.MathUtils.clamp(v.target.x, -36, 26); v.target.z = THREE.MathUtils.clamp(v.target.z, -30, 30);
+  applyView(v);
+}
+
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  uTime.value = STATE.reducedMotion ? 0 : t;
+  frame++;
+
+  if (!STATE.reducedMotion) {
+    for (const c of CLOUDS) { c.g.position.x += c.v * dt; if (c.g.position.x > 95) c.g.position.x = -95; }
+    for (const s of SMOKE) {
+      s.t = (s.t + dt * 0.14) % 1; const k = s.t;
+      s.m.position.set(-13 + k * 2.2, 5.2 + k * 4.5, 16 - k * 1.1);
+      s.m.scale.setScalar(0.3 + k * 1.1);
+      s.m.material.opacity = (1 - k) * (STATE.lowPerf ? 0.18 : 0.3) * (k < 0.1 ? k / 0.1 : 1);
+    }
+  }
+
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+  const bLimit = STATE.lowPerf ? 4 : birdData.length;
+  for (let i = 0; i < birdData.length; i++) {
+    const b = birdData[i];
+    if (!STATE.reducedMotion) b.a += b.sp * dt;
+    if (i >= bLimit) m.makeScale(0, 0, 0);
+    else { q.setFromEuler(e.set(0, -b.a, 0)); m.compose(v.set(Math.cos(b.a) * b.r, b.y + Math.sin(t * 2 + b.a) * 0.4, Math.sin(b.a) * b.r), q, s); }
+    birdIM.setMatrixAt(i, m);
+  }
+  birdIM.instanceMatrix.needsUpdate = true;
+
+  q.identity();
+  ZIG_WALKERS.forEach((w, i) => {
+    if (!STATE.reducedMotion) { w.t += w.sp * w.dir * dt; if (w.t > 1) { w.t = 1; w.dir = -1; } else if (w.t < 0) { w.t = 0; w.dir = 1; } }
+    const pt = gateCurve.getPointAt(w.t), bob = STATE.reducedMotion ? 0 : Math.abs(Math.sin(t * 8 + w.ph)) * 0.04;
+    m.compose(v.set(pt.x, pt.y - 0.8 + bob, pt.z), q, s); zigBodyIM.setMatrixAt(i, m);
+    m.compose(v.set(pt.x, pt.y - 0.8 + bob + 0.54, pt.z), q, s); zigHeadIM.setMatrixAt(i, m);
+  });
+  zigBodyIM.instanceMatrix.needsUpdate = true; zigHeadIM.instanceMatrix.needsUpdate = true;
+
+  INT_WALKERS.forEach((p, i) => {
+    if (!STATE.reducedMotion) { p.z += p.sp * p.dir * dt; if (p.z > 16 || p.z < -16) p.dir *= -1; }
+    const bob = STATE.reducedMotion ? 0 : Math.abs(Math.sin(t * 9 + p.ph)) * 0.04;
+    m.compose(v.set(p.x, 4.86 + bob, p.z), q, s); intBodyIM.setMatrixAt(i, m);
+    m.compose(v.set(p.x, 4.86 + bob + 0.54, p.z), q, s); intHeadIM.setMatrixAt(i, m);
+  });
+  intBodyIM.instanceMatrix.needsUpdate = true; intHeadIM.instanceMatrix.needsUpdate = true;
+
+  keyboardCamera(dt);
+  controls.update();
+  if (frame % (STATE.lowPerf ? 4 : 2) === 0) renderer.shadowMap.needsUpdate = true;
+  renderer.render(scene, camera);
+  updatePins();
+
+  fpsAcc += dt; fpsN++;
+  if (fpsAcc > 3) {
+    if (fpsN / fpsAcc < 30 && !STATE.lowPerf) { STATE.lowPerf = true; renderer.setPixelRatio(Math.min(DPR, 1.15)); }
+    fpsAcc = 0; fpsN = 0;
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================================
+   INIT (Startup, Events, Debug API)
+   ============================================================================ */
 function measureTriangles() {
   let tris = 0;
   scene.traverse((o) => {
     if (o.isMesh && o.geometry) {
-      const c = o.isInstancedMesh ? o.count : 1;
-      const g = o.geometry;
+      const c = o.isInstancedMesh ? o.count : 1, g = o.geometry;
       tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * c;
     }
   });
   return Math.round(tris);
 }
 
-/* ---------------- Main Loop & Adaptive Quality ---------------- */
-const clock = new THREE.Clock();
-let frame = 0, fpsAcc = 0, fpsN = 0, lowPerf = false;
-
-function loop() {
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const t = clock.elapsedTime;
-  uTime.value = t;
-  frame++;
-
-  for (const f of FLAGS) {
-    const p = f.m.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = f.base[i * 3];
-      p.setZ(i, Math.sin(x * 5 - t * 4.5 + f.ph) * 0.12 * x);
-    }
-    p.needsUpdate = true;
+addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase(); KEYS[k] = true;
+  if (STATE.mode !== 'explore') {
+    if (e.code === 'Space') { e.preventDefault(); toggleChrPlay(); return; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); goToChapter(STATE.chapterIdx + 1, STATE.playing); return; }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goToChapter(STATE.chapterIdx - 1, STATE.playing); return; }
   }
-  for (const c of CLOUDS) {
-    c.g.position.x += c.v * dt;
-    if (c.g.position.x > 95) c.g.position.x = -95;
+  if (k >= '1' && k <= '7') selectMonument(MONUMENTS[Number(k) - 1]);
+  if (k === 'm') setSound(!STATE.sound);
+  if (k === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+  if (k === 'escape') {
+    if (STATE.mode === 'present') enterMode('explore');
+    else if (STATE.mode === 'chronicle') enterMode('explore');
+    else if (STATE.selectedId) deselectMonument();
   }
-  for (const b of BIRDS) {
-    b.a += b.sp * dt;
-    b.m.position.set(Math.cos(b.a) * b.r, b.y + Math.sin(t * 2 + b.a) * 0.4, Math.sin(b.a) * b.r);
-    b.m.rotation.y = -b.a;
-  }
-  const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), ps = new THREE.Vector3(1, 1, 1), pv = new THREE.Vector3();
-  PEOPLE.forEach((p, i) => {
-    p.z += p.sp * p.dir * dt;
-    if (p.z > 16 || p.z < -16) p.dir *= -1;
-    const bob = Math.abs(Math.sin(t * 9 + p.ph)) * 0.04;
-    pm.compose(pv.set(p.x, 4.86 + bob, p.z), pq, ps);
-    peopleBodyIM.setMatrixAt(i, pm);
-    pm.compose(pv.set(p.x, 4.86 + bob + 0.54, p.z), pq, ps);
-    peopleHeadIM.setMatrixAt(i, pm);
-  });
-  peopleBodyIM.instanceMatrix.needsUpdate = true;
-  peopleHeadIM.instanceMatrix.needsUpdate = true;
+});
+addEventListener('keyup', (e) => { KEYS[e.key.toLowerCase()] = false; });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); placeKnob(); });
+addEventListener('hashchange', applyRoute);
 
-  keyboardCamera(dt);
-  controls.update();
-  if (frame % (lowPerf ? 4 : 2) === 0) renderer.shadowMap.needsUpdate = true;
-  renderer.render(scene, camera);
-  updatePins();
+$('btnMobMenu').onclick = () => $('hdrMenu').classList.toggle('open');
+$('btnChronicle').onclick = () => enterMode(STATE.mode === 'chronicle' ? 'explore' : 'chronicle');
+$('btnPresent').onclick = () => enterMode(STATE.mode === 'present' ? 'explore' : 'present');
+$('btnSound').onclick = () => setSound(!STATE.sound);
+$('btnDay').onclick = () => setTheme('day');
+$('btnNight').onclick = () => setTheme('night');
+$('btnFs').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
+$('btnReset').onclick = () => { if (STATE.selectedId) deselectMonument(); else flyTo(homeView(), 1.2); };
+$('zIn').onclick = () => zoomBy(0.74);
+$('zOut').onclick = () => zoomBy(1.35);
+$('pClose').onclick = () => deselectMonument();
+$('pPrev').onclick = () => selectMonument(MONUMENTS[(M_BY_ID[STATE.selectedId].i + 6) % 7]);
+$('pNext').onclick = () => selectMonument(MONUMENTS[(M_BY_ID[STATE.selectedId].i + 1) % 7]);
+$('chrPlay').onclick = () => toggleChrPlay();
+$('chrPrev').onclick = () => goToChapter(STATE.chapterIdx - 1, STATE.playing);
+$('chrNext').onclick = () => goToChapter(STATE.chapterIdx + 1, STATE.playing);
+$('chrClose').onclick = () => enterMode('explore');
+$('chrScrub').oninput = (e) => goToChapter(Math.round((Number(e.target.value) / 100) * (CHRONICLE.length - 1)), false);
 
-  fpsAcc += dt;
-  fpsN++;
-  if (fpsAcc > 3) {
-    if (fpsN / fpsAcc < 30 && !lowPerf) {
-      lowPerf = true;
-      renderer.setPixelRatio(Math.min(DPR, 1.15));
-    }
-    fpsAcc = 0; fpsN = 0;
-  }
-  requestAnimationFrame(loop);
-}
+window.chronicle = { play: () => enterMode('chronicle'), goTo: (id) => { const idx = CHRONICLE.findIndex(c => c.id === id); if (idx >= 0) { enterMode('chronicle'); goToChapter(idx, false); } } };
+window.fort = { setTheme };
 
-/* ---------------- Init ---------------- */
 (async function init() {
   const steps = [
-    ['Shaping the rocky hill…', buildHill],
+    ['Shaping the rocky hill…', buildTerrain],
     ['Raising perimeter walls…', buildWalls],
-    ['Carving towers & palaces…', buildMonuments],
-    ['Planting trees & water…', () => { buildInteriorAndLife(); buildWater(); }]
+    ['Carving monuments & gates…', buildMonuments],
+    ['Adding living details…', () => { buildInterior(); buildLife(); }]
   ];
   try {
     for (let i = 0; i < steps.length; i++) {
@@ -2237,16 +2092,12 @@ function loop() {
       await new Promise(r => requestAnimationFrame(r));
     }
 
+    gateBeacon = new THREE.Mesh(new THREE.RingGeometry(1.4, 2.0, 24).rotateX(-HP), new THREE.MeshBasicMaterial({ color: '#FFC870', side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+    gateBeacon.visible = false; scene.add(gateBeacon);
+    gateLight = new THREE.PointLight('#FFC870', 0, 18, 1.4); scene.add(gateLight);
+
     window.__chittorStats = { triangles: measureTriangles() };
-    gateBeacon = new THREE.Mesh(
-      new THREE.RingGeometry(1.4, 2.0, 24).rotateX(-HP),
-      new THREE.MeshBasicMaterial({ color: '#FFC870', side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
-    );
-    gateBeacon.visible = false;
-    scene.add(gateBeacon);
-    gateLight = new THREE.PointLight('#FFC870', 0, 18, 1.4);
-    scene.add(gateLight);
-    buildChronicleDots();
+    setupStoryAndChronicleUI();
     applyTheme(0);
     const hv = homeView();
     applyView({ target: new THREE.Vector3(-4, 14, 0), radius: hv.radius * 1.55, phi: 0.58, theta: hv.theta - 0.6 });
@@ -2255,15 +2106,15 @@ function loop() {
 
     $('loader').classList.add('gone');
     document.body.classList.add('ready');
-    animateTitleLetters();
     placeKnob();
-    setupStory();
-    flyTo(hv, 4.0);
+
+    if (location.hash && location.hash !== '#/') applyRoute();
+    else flyTo(hv, 3.6);
     loop();
   } catch (err) {
     console.error(err);
     $('err').style.display = 'block';
-    $('err').textContent = 'Error loading model: ' + err.message;
+    $('err').textContent = 'Error initializing experience: ' + err.message;
   }
 })();
 </script>
