@@ -163,10 +163,10 @@ body.ready .ui { opacity: 1; transform: none; }
 .brand-fallback { display: none; font-family: var(--serif); font-size: 26px; line-height: 1; color: var(--fg); }
 .brand h1 { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 0.96; }
 .brand h1 em { font-style: italic; }
-.brand .sub { margin-top: 6px; color: var(--muted); }
+.brand .sub { margin-top: 6px; color: var(--fg); opacity: 0.72; text-shadow: 0 1px 8px var(--paper); }
 
 .h-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.h-mob-toggle { display: none; }
+.icon-btn.h-mob-toggle { display: none; }
 
 .seg {
   position: relative;
@@ -249,7 +249,72 @@ body.ready .ui { opacity: 1; transform: none; }
 body.ready .hint { transform: translateX(-50%); }
 
 /* Pins */
-#pins { position: fixed; inset: 0; pointer-events: none; z-index: 12; }
+#pins { position: fixed; inset: 0; pointer-events: none; z-index: 12; transition: opacity 0.5s var(--ease); }
+body.intro-active #pins { opacity: 0 !important; pointer-events: none !important; }
+
+/* Intro Overlay (after loading, before Start Tour / Explore freely) */
+#introOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 24px 24px 56px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s var(--ease);
+}
+#introOverlay.show { opacity: 1; }
+#introOverlay .intro-card {
+  pointer-events: auto;
+  text-align: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px 28px;
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow);
+  max-width: 420px;
+}
+#introOverlay h2 { font-family: var(--serif); font-size: 34px; font-weight: 400; line-height: 1.05; }
+#introOverlay h2 em { font-style: italic; }
+#introOverlay p { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+#introOverlay .intro-actions {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease);
+}
+#introOverlay .intro-actions.ready { opacity: 1; pointer-events: auto; }
+#btnStartTour {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #FFFDF7;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow);
+}
+#btnExploreFreely {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 6px 4px;
+}
+#btnExploreFreely:hover { color: var(--fg); }
 .pin {
   position: fixed;
   top: 0; left: 0;
@@ -281,11 +346,14 @@ body.ready .hint { transform: translateX(-50%); }
 
 /* Detail Panel (Right on desktop, bottom sheet on mobile) */
 #panel {
+  display: none;
   position: fixed;
   z-index: 26;
   top: 94px;
   right: var(--pad);
   width: min(380px, calc(100vw - 32px));
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
   background: var(--card-solid);
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -296,7 +364,7 @@ body.ready .hint { transform: translateX(-50%); }
   transform: translateY(12px);
   transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
 }
-#panel.show { opacity: 1; pointer-events: auto; transform: none; }
+#panel.show { display: block; opacity: 1; pointer-events: auto; transform: none; }
 .p-handle { display: none; width: 38px; height: 4px; border-radius: 4px; background: var(--line-strong); margin: 0 auto 12px; opacity: 0.35; }
 .p-brand { color: var(--accent); margin-bottom: 6px; }
 .p-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
@@ -316,15 +384,15 @@ body.ready .hint { transform: translateX(-50%); }
 .p-nav button { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--muted); padding: 4px 0; }
 .p-nav button:hover { color: var(--fg); }
 
-/* Caption Card (LEFT above timeline bar on desktop, max-width 380px) */
+/* Caption Card (LEFT below header, above timeline bar on desktop, max-width 380px) */
 #chrCaption {
   position: fixed;
   z-index: 22;
   left: var(--pad);
-  top: auto;
-  bottom: 164px;
+  top: 108px;
+  bottom: auto;
   width: min(380px, calc(100vw - 32px));
-  max-height: calc(100vh - 268px);
+  max-height: calc(100vh - 290px);
   overflow-y: auto;
   background: var(--card);
   border: 1px solid var(--line);
@@ -398,6 +466,7 @@ body.ready .hint { transform: translateX(-50%); }
 
 /* Gate Sequence Card */
 #gateSeq {
+  display: none;
   position: fixed;
   z-index: 23;
   left: var(--pad);
@@ -414,7 +483,7 @@ body.ready .hint { transform: translateX(-50%); }
   transform: translateY(8px);
   transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
 }
-#gateSeq.show { opacity: 1; transform: none; }
+#gateSeq.show { display: block; opacity: 1; transform: none; }
 #gateSeq .g-count { color: var(--accent); }
 #gateSeq .g-name { font-family: var(--serif); font-size: 24px; line-height: 1.1; margin-top: 4px; }
 #gateSeq .g-pos { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
@@ -491,8 +560,11 @@ body.chronicle-open #rail { opacity: 0 !important; pointer-events: none !importa
 
 /* Scroll Story */
 #spacer { height: 100vh; pointer-events: none; position: relative; z-index: 2; }
-#story { position: relative; z-index: 10; pointer-events: none; padding: 0 var(--pad) 18vh; }
-.chap { min-height: 75vh; display: flex; align-items: center; padding: 24px 0; }
+#story { position: relative; z-index: 10; pointer-events: none; padding: 80px var(--pad) 18vh; }
+body.chronicle-open #story,
+body.panel-open #story,
+body.intro-active #story { display: none; }
+.chap { min-height: 80vh; display: flex; align-items: center; padding: 24px 0; }
 .s-card {
   pointer-events: auto;
   width: min(390px, 100%);
@@ -535,12 +607,15 @@ body.presenting #chronicleBar { bottom: 20px; }
 /* Mobile (< 900px) */
 @media (max-width: 900px) {
   :root { --pad: 16px; }
-  .brand-row { gap: 8px; }
-  .brand-logo { height: 24px; }
-  .brand-fallback { font-size: 20px; }
-  .brand h1 { font-size: 24px; }
-  .brand .sub { font-size: 9px; }
-  .h-mob-toggle { display: inline-flex; }
+  #hdr { padding: 14px var(--pad); gap: 8px; flex-wrap: nowrap; align-items: center; }
+  .brand { min-width: 0; flex: 1; }
+  .brand-row { gap: 8px; flex-wrap: nowrap; }
+  .brand-logo { height: 22px; }
+  .brand-fallback { font-size: 18px; }
+  .brand h1 { font-size: 20px; white-space: nowrap; }
+  .brand .sub { font-size: 8.5px; letter-spacing: 0.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-mob-toggle,
+  .icon-btn.h-mob-toggle { display: inline-flex; flex-shrink: 0; }
   .h-right {
     display: none;
     position: fixed;
@@ -568,10 +643,13 @@ body.presenting #chronicleBar { bottom: 20px; }
     overflow-y: auto;
     padding: 14px 16px;
   }
+  body.panel-open #chrCaption,
+  body.panel-open #chronicleBar { display: none !important; }
   #chrCaption h3 { font-size: 24px; }
   #chronicleBar { bottom: 12px; width: calc(100vw - 24px); }
   #gateSeq { top: 76px; bottom: auto; left: 12px; right: 12px; max-width: none; }
   #panel {
+    z-index: 30;
     top: auto;
     bottom: 12px;
     left: 12px;
@@ -636,6 +714,17 @@ body.presenting #chronicleBar { bottom: 20px; }
 </header>
 
 <div id="pins"></div>
+<div id="introOverlay" aria-live="polite">
+  <div class="intro-card">
+    <div class="mono" style="color:var(--terra)">ChittorTech · Architectural Study</div>
+    <h2>Chittorgarh <em>Fort</em></h2>
+    <p>An interactive 3D chronicle of Rajasthan’s hilltop fortress, its seven western gates, and royal sanctuaries.</p>
+    <div class="intro-actions" id="introActions">
+      <button id="btnStartTour" type="button">Start Tour</button>
+      <button id="btnExploreFreely" type="button">Explore Freely</button>
+    </div>
+  </div>
+</div>
 <nav id="rail" aria-label="Story chapters"></nav>
 
 <div class="ui zoom">
@@ -650,8 +739,8 @@ body.presenting #chronicleBar { bottom: 20px; }
   <div class="p-handle" aria-hidden="true"></div>
   <div class="p-brand mono">Presented by ChittorTech</div>
   <div class="p-top"><span class="mono" id="pIdx">01 / 07</span><button class="p-close" id="pClose" title="Close (Esc)" aria-label="Close">×</button></div>
-  <h2 class="p-title" id="pTitle">—</h2>
-  <div class="p-tag" id="pTag">—</div>
+  <h2 class="p-title" id="pTitle"></h2>
+  <div class="p-tag" id="pTag"></div>
   <p class="p-desc" id="pDesc"></p>
   <div class="p-feat-lbl mono">Key features</div>
   <ul class="p-feats" id="pFeats"></ul>
@@ -668,23 +757,23 @@ body.presenting #chronicleBar { bottom: 20px; }
 </div>
 
 <div id="gateSeq" aria-live="polite">
-  <div class="g-count mono" id="gCount">1 / 7</div>
-  <div class="g-name" id="gName">Padan Pol</div>
+  <div class="g-count mono" id="gCount"></div>
+  <div class="g-name" id="gName"></div>
   <div class="g-pos" id="gPos"></div>
   <ul class="g-list" id="gList"></ul>
 </div>
 
-<div id="soundErr" class="sound-err" role="alert">Sound could not start</div>
+<div id="soundErr" class="sound-err" role="alert"></div>
 <div id="chrCaption" aria-live="polite">
   <div class="chr-cap-top">
     <div class="chr-meta mono">
-      <span id="chrYear">—</span>
-      <span class="conf-pill" id="chrConf">Documented</span>
+      <span id="chrYear"></span>
+      <span class="conf-pill" id="chrConf" style="display:none"></span>
     </div>
     <button id="chrMinBtn" type="button" title="Collapse or expand caption">Hide</button>
   </div>
   <div class="unesco-pill mono">UNESCO World Heritage Site · Hill Forts of Rajasthan (2013)</div>
-  <h3 id="chrTitle">—</h3>
+  <h3 id="chrTitle"></h3>
   <p id="chrText"></p>
 </div>
 
@@ -809,6 +898,10 @@ function makePlaqueTex(name) {
 const stoneTex = makeStoneTexture();
 const contactShadowTex = makeContactShadowTex();
 
+const SHARED_ASSETS = new Set([stoneTex, contactShadowTex]);
+let shadowDirty = true;
+function markShadowDirty() { shadowDirty = true; }
+
 /* ============================================================================
    MATERIALS (Core Setup, Palette, Sky, Shader Patches)
    ============================================================================ */
@@ -887,6 +980,7 @@ function makeStoneMat(dimRef) {
   return m;
 }
 const stoneMat = makeStoneMat(uDimBase);
+SHARED_ASSETS.add(stoneMat);
 
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide,
@@ -907,6 +1001,7 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(520, 20, 12), skyMat));
 const LINE_DAY = new THREE.Color('#292929');
 const LINE_NIGHT = new THREE.Color('#A9BEE6');
 const lineMat = new THREE.LineBasicMaterial({ color: LINE_DAY.clone(), transparent: true, opacity: 0.52 });
+SHARED_ASSETS.add(lineMat);
 
 const instMats = [];
 function makeInstMat(sway = 0) {
@@ -920,6 +1015,7 @@ function makeInstMat(sway = 0) {
     m.customProgramCacheKey = () => 'sway-' + sway;
   }
   instMats.push(m);
+  SHARED_ASSETS.add(m);
   return m;
 }
 
@@ -937,9 +1033,10 @@ const R = (a, b) => a + (b - a) * rnd();
 const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
 
 const GEO = { box: new THREE.BoxGeometry(1, 1, 1) };
+SHARED_ASSETS.add(GEO.box);
 const cylCache = {}, coneCache = {};
-const cyl = (seg = 10) => cylCache[seg] || (cylCache[seg] = new THREE.CylinderGeometry(0.5, 0.5, 1, seg));
-const cone = (seg = 8) => coneCache[seg] || (coneCache[seg] = new THREE.ConeGeometry(0.5, 1, seg));
+const cyl = (seg = 10) => { if (!cylCache[seg]) { cylCache[seg] = new THREE.CylinderGeometry(0.5, 0.5, 1, seg); SHARED_ASSETS.add(cylCache[seg]); } return cylCache[seg]; };
+const cone = (seg = 8) => { if (!coneCache[seg]) { coneCache[seg] = new THREE.ConeGeometry(0.5, 1, seg); SHARED_ASSETS.add(coneCache[seg]); } return coneCache[seg]; };
 
 const _o = new THREE.Object3D();
 function mat4(x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, rx = 0, rz = 0) {
@@ -1075,7 +1172,7 @@ const MONUMENTS = [
 ];
 
 const M_BY_ID = {};
-MONUMENTS.forEach((m, i) => { m.i = i; m.dim = { value: 1.0 }; m.mat = makeStoneMat(m.dim); M_BY_ID[m.id] = m; });
+MONUMENTS.forEach((m, i) => { m.i = i; m.dim = { value: 1.0 }; m.mat = makeStoneMat(m.dim); SHARED_ASSETS.add(m.mat); M_BY_ID[m.id] = m; });
 
 const GATES = [
   { name: 'Padan Pol',   posDesc: 'First gate at the foot of the western approach road',    x: -32, y: 0.0, z: 15, ry: 0.25,  w: 3.8, h: 3.1, pointed: false, roof: 'flat' },
@@ -1125,29 +1222,35 @@ function buildTerrain() {
   b.build(GROUPS.terrain);
 }
 
+let outerWallsGrp = null, innerWallsGrp = null;
 function buildWalls() {
-  const b = new Builder(), FY = 4.8;
+  const bOuter = new Builder(), bInner = new Builder(), FY = 4.8;
   const segs = [[-1, -24, 29, 1.25], [1, 22.5, 25, 1.25], [15, -1, 1.25, 44], [-17, -14, 1.25, 19], [-17, 13, 1.25, 18]];
   for (const [x, z, w, d] of segs) {
-    b.box(x, FY, z, w, 2.5, d, 'fort');
-    b.box(x, FY + 0.8, z, w + 0.08, 0.14, d + 0.08, 'fortDark', { edges: false });
-    b.box(x, FY + 1.65, z, w + 0.08, 0.14, d + 0.08, 'fortDark', { edges: false });
-    b.box(x, FY + 2.5, z, w + 0.16, 0.3, d + 0.16, 'sand');
+    bOuter.box(x, FY, z, w, 2.5, d, 'fort');
+    bOuter.box(x, FY + 0.8, z, w + 0.08, 0.14, d + 0.08, 'fortDark', { edges: false });
+    bOuter.box(x, FY + 1.65, z, w + 0.08, 0.14, d + 0.08, 'fortDark', { edges: false });
+    bOuter.box(x, FY + 2.5, z, w + 0.16, 0.3, d + 0.16, 'sand');
     const horiz = w > d, len = horiz ? w : d, count = Math.floor(len / 1.6);
     for (let i = 0; i < count; i++) {
       const off = -len / 2 + 0.8 + i * 1.6;
-      if (horiz) b.box(x + off, FY + 2.8, z, 0.8, 0.55, d * 0.68, 'fortDark');
-      else b.box(x, FY + 2.8, z + off, w * 0.68, 0.55, 0.8, 'fortDark');
+      if (horiz) bOuter.box(x + off, FY + 2.8, z, 0.8, 0.55, d * 0.68, 'fortDark');
+      else bOuter.box(x, FY + 2.8, z + off, w * 0.68, 0.55, 0.8, 'fortDark');
     }
   }
-  b.box(-26, 2.4, -12, 1.1, 2.0, 26, 'fortDark');
-  b.box(-22, 0.0, 18, 18, 2.2, 1.1, 'fortDark');
   for (const [bx, bz] of [[-17, -24], [14, -24], [15, -8], [15, 6], [14, 22], [-12, 22.5], [-17, 4], [-17, -4]]) {
-    b.cyl(bx, FY, bz, 1.5, 3.2, 'fort', { seg: 12 });
-    b.cyl(bx, FY + 3.2, bz, 1.65, 0.35, 'sand', { seg: 12 });
-    const cap = makeDomeGeo(1.3, 0.75); cap.translate(bx, FY + 3.55, bz); b.raw(cap, 'terra');
+    bOuter.cyl(bx, FY, bz, 1.5, 3.2, 'fort', { seg: 12 });
+    bOuter.cyl(bx, FY + 3.2, bz, 1.65, 0.35, 'sand', { seg: 12 });
+    const cap = makeDomeGeo(1.3, 0.75); cap.translate(bx, FY + 3.55, bz); bOuter.raw(cap, 'terra');
   }
-  b.build(GROUPS.walls);
+  bInner.box(-26, 2.4, -12, 1.1, 2.0, 26, 'fortDark');
+  bInner.box(-22, 0.0, 18, 18, 2.2, 1.1, 'fortDark');
+
+  outerWallsGrp = new THREE.Group(); outerWallsGrp.name = 'outerWalls';
+  innerWallsGrp = new THREE.Group(); innerWallsGrp.name = 'innerWalls';
+  bOuter.build(outerWallsGrp);
+  bInner.build(innerWallsGrp);
+  GROUPS.walls.add(outerWallsGrp, innerWallsGrp);
 }
 
 function registerMonument(id, fn) {
@@ -1463,6 +1566,7 @@ function pauseAutoOrbit() {
   idleTimer = setTimeout(() => { if (!STATE.selectedId && STATE.mode === 'explore' && !STATE.reducedMotion) controls.autoRotate = true; }, 8000);
 }
 controls.addEventListener('start', pauseAutoOrbit);
+controls.addEventListener('change', markShadowDirty);
 
 function flyTo(v, dur = 1.8, done) {
   if (camTween) camTween.kill();
@@ -1471,8 +1575,8 @@ function flyTo(v, dur = 1.8, done) {
   const o = { k: 0 }; flying = true; controls.enabled = false;
   camTween = gsap.to(o, {
     k: 1, duration: STATE.reducedMotion ? 0.01 : dur, ease: 'power3.inOut',
-    onUpdate: () => applyView({ target: f.target.clone().lerp(v.target, o.k), radius: f.radius + (v.radius - f.radius) * o.k, phi: Math.max(0.28, f.phi + (v.phi - f.phi) * o.k - Math.sin(o.k * Math.PI) * 0.12), theta: f.theta + dT * o.k }),
-    onComplete: () => { flying = false; controls.enabled = true; controls.update(); if (done) done(); }
+    onUpdate: () => { applyView({ target: f.target.clone().lerp(v.target, o.k), radius: f.radius + (v.radius - f.radius) * o.k, phi: Math.max(0.28, f.phi + (v.phi - f.phi) * o.k - Math.sin(o.k * Math.PI) * 0.12), theta: f.theta + dT * o.k }); markShadowDirty(); },
+    onComplete: () => { flying = false; controls.enabled = true; controls.update(); markShadowDirty(); if (done) done(); }
   });
 }
 function zoomBy(f) { const v = getView(); v.radius = THREE.MathUtils.clamp(v.radius * f, controls.minDistance, controls.maxDistance); flyTo(v, 0.55); }
@@ -1505,8 +1609,12 @@ const CHRONICLE = [
     caption: 'Today the fort stands as a major protected heritage monument and an enduring symbol of Rajasthan’s architectural history.' }
 ];
 
-const REVEAL_TARGETS = ['seven-gates', 'vijay-stambh', 'kirti-stambh', 'rana-kumbha-palace', 'padmini-palace', 'gaumukh-reservoir', 'kalika-mata-temple'];
-let chrTimer = null, masterTL = null;
+const REVEAL_TARGETS = ['terrain', 'walls', 'seven-gates', 'vijay-stambh', 'kirti-stambh', 'rana-kumbha-palace', 'padmini-palace', 'gaumukh-reservoir', 'kalika-mata-temple'];
+let chrTimer = null, masterTL = null, prevRevealChap = -1;
+
+function getRevealGroup(id) {
+  return (M_BY_ID[id] && M_BY_ID[id].group) || GROUPS[id] || null;
+}
 
 function applyRevealState(chapIdx) {
   const revealed = new Set();
@@ -1516,25 +1624,49 @@ function applyRevealState(chapIdx) {
       else revealed.add(r);
     }
   }
-  const newlyRevealed = new Set(CHRONICLE[chapIdx].reveal.flatMap(r => r === 'all' ? REVEAL_TARGETS : [r]));
+  const ch = CHRONICLE[chapIdx];
+  const newlyRevealed = new Set(ch.reveal.flatMap(r => r === 'all' ? REVEAL_TARGETS : [r]));
+  const jumpedForward = chapIdx > 0 && Math.abs(chapIdx - prevRevealChap) > 1;
+  prevRevealChap = chapIdx;
   if (masterTL) masterTL.kill();
-  masterTL = gsap.timeline();
+  masterTL = gsap.timeline({ onUpdate: markShadowDirty, onComplete: markShadowDirty });
+
+  if (chapIdx === 0) {
+    // Chapter 1: empty hill builds up (terrain -> outer walls & bastions -> inner walls)
+    REVEAL_TARGETS.forEach((id) => {
+      const grp = getRevealGroup(id);
+      if (!grp) return;
+      if (id === 'terrain' || id === 'walls') { grp.visible = true; grp.scale.y = 0.02; }
+      else { grp.visible = false; grp.scale.y = 0.02; }
+    });
+    if (outerWallsGrp) { outerWallsGrp.visible = true; outerWallsGrp.scale.y = 0.02; }
+    if (innerWallsGrp) { innerWallsGrp.visible = true; innerWallsGrp.scale.y = 0.02; }
+    const dur = STATE.reducedMotion ? 0.01 : 1.2;
+    masterTL.to(GROUPS.terrain.scale, { y: 1, duration: dur, ease: 'power2.out' }, 0);
+    masterTL.to(GROUPS.walls.scale, { y: 1, duration: dur, ease: 'power2.out' }, dur * 0.75);
+    if (outerWallsGrp) masterTL.to(outerWallsGrp.scale, { y: 1, duration: dur, ease: 'power2.out' }, dur * 0.75);
+    if (innerWallsGrp) masterTL.to(innerWallsGrp.scale, { y: 1, duration: dur * 0.85, ease: 'power2.out' }, dur * 2.1);
+    return;
+  }
+
+  if (outerWallsGrp) { outerWallsGrp.visible = true; outerWallsGrp.scale.y = 1; }
+  if (innerWallsGrp) { innerWallsGrp.visible = true; innerWallsGrp.scale.y = 1; }
 
   let delayAcc = 0;
   REVEAL_TARGETS.forEach((id) => {
-    const grp = M_BY_ID[id].group;
+    const grp = getRevealGroup(id);
     if (!grp) return;
     if (revealed.has(id)) {
       grp.visible = true;
-      if (newlyRevealed.has(id) && grp.scale.y < 0.99) {
+      if (!jumpedForward && newlyRevealed.has(id) && grp.scale.y < 0.99) {
         grp.scale.y = 0.02;
         masterTL.to(grp.scale, { y: 1, duration: STATE.reducedMotion ? 0.01 : 1.6, ease: 'power2.out' }, delayAcc);
         delayAcc += 0.3;
       } else {
-        masterTL.to(grp.scale, { y: 1, duration: 0.4 }, 0);
+        grp.scale.y = 1;
       }
     } else {
-      masterTL.to(grp.scale, { y: 0.02, duration: 0.35, onComplete: () => { if (!revealed.has(id)) grp.visible = false; } }, 0);
+      masterTL.to(grp.scale, { y: 0.02, duration: 0.35, onComplete: () => { if (!revealed.has(id)) grp.visible = false; markShadowDirty(); } }, 0);
     }
   });
 }
@@ -1663,6 +1795,8 @@ function updatePins() {
   const minTop = hdrRect.bottom + 14;
   const pRect = $('panel').classList.contains('show') ? $('panel').getBoundingClientRect() : null;
   const bRect = $('chronicleBar').classList.contains('show') ? $('chronicleBar').getBoundingClientRect() : null;
+  const hintEl = document.querySelector('.hint');
+  const hRect = hintEl && getComputedStyle(hintEl).display !== 'none' ? hintEl.getBoundingClientRect() : null;
   const capEl = $('chrCaption');
   const cRect = parseFloat(getComputedStyle(capEl).opacity) > 0.1 ? capEl.getBoundingClientRect() : null;
 
@@ -1704,9 +1838,10 @@ function updatePins() {
     const hitsHdr = hitsRect(L, R0, T, B, hdrRect, 6);
     const hitsPanel = hitsRect(L, R0, T, B, pRect, 8);
     const hitsBar = hitsRect(L, R0, T, B, bRect, 8);
+    const hitsHint = hitsRect(L, R0, T, B, hRect, 8);
     const hitsCap = hitsRect(L, R0, T, B, cRect, 8);
     const hitsPlaced = placed.some(p => boxesOverlap(it, p, 4));
-    if (hitsHdr || ((hitsPanel || hitsBar || hitsCap || hitsPlaced) && STATE.selectedId !== it.m.id)) { it.el.style.display = 'none'; continue; }
+    if (hitsHdr || ((hitsPanel || hitsBar || hitsHint || hitsCap || hitsPlaced) && STATE.selectedId !== it.m.id)) { it.el.style.display = 'none'; continue; }
     placed.push(it);
     it.el.style.left = it.x + 'px'; it.el.style.top = it.y + 'px';
     it.el.classList.toggle('on', STATE.selectedId === it.m.id);
@@ -1726,7 +1861,8 @@ function showCaption(ch) {
       $('chrYear').textContent = ch.year;
       const badge = $('chrConf');
       const mapLbl = { documented: 'Documented', tradition: 'Tradition', legend: 'Legend', approximate: 'Approximate date' };
-      badge.textContent = ch.extraConf || mapLbl[ch.confidence] || 'Documented';
+      const baseLbl = mapLbl[ch.confidence] || 'Documented';
+      badge.textContent = ch.extraConf ? `${baseLbl} · ${ch.extraConf}` : baseLbl;
       badge.className = 'conf-pill ' + ch.confidence;
       badge.style.display = ch.confidence === 'documented' && !ch.extraConf ? 'none' : 'inline-block';
       cap.classList.toggle('unesco', Boolean(ch.unesco));
@@ -1756,7 +1892,9 @@ function selectMonument(m, fromRoute = false) {
   $('pTag').textContent = m.tagline;
   $('pDesc').textContent = m.intro;
   $('pFeats').innerHTML = m.features.map(([k, d]) => `<li><strong>${k}:</strong> ${d}</li>`).join('');
-  $('pDyk').textContent = m.dyk;
+  const dykBox = $('pDyk').parentElement;
+  if (m.dyk) { $('pDyk').textContent = m.dyk; dykBox.style.display = 'block'; }
+  else { $('pDyk').textContent = ''; dykBox.style.display = 'none'; }
   $('panel').classList.add('show');
   if (!fromRoute) setHash('/landmark/' + m.id);
 
@@ -1795,7 +1933,7 @@ function applyTheme(t) {
   const now = performance.now();
   for (const p of GATE_PLAQUES) if (now > p.litUntil) p.mat.emissiveIntensity = t * 0.45;
   updateAudioTheme(t);
-  renderer.shadowMap.needsUpdate = true;
+  markShadowDirty();
 }
 
 function setTheme(name) {
@@ -1888,19 +2026,19 @@ async function setSound(on) {
       STATE.sound = true;
       $('btnSound').classList.add('on');
       $('btnSound').setAttribute('aria-pressed', 'true');
-      $('soundLbl').textContent = 'SOUND ON';
+      $('soundLbl').textContent = 'Sound On';
       const now = audioCtx.currentTime;
       masterGain.gain.cancelScheduledValues(now);
       masterGain.gain.setValueAtTime(masterGain.gain.value, now);
       masterGain.gain.linearRampToValueAtTime(0.15, now + 0.3);
       scheduleBell();
     } catch (err) {
-      console.error('Sound could not start:', err);
+      console.error('Sound is not available in this browser:', err);
       STATE.sound = false;
       $('btnSound').classList.remove('on');
       $('btnSound').setAttribute('aria-pressed', 'false');
-      $('soundLbl').textContent = 'SOUND OFF';
-      errEl.textContent = 'Sound could not start';
+      $('soundLbl').textContent = 'Sound Off';
+      errEl.textContent = 'Sound is not available in this browser';
       errEl.classList.add('show');
       setTimeout(() => errEl.classList.remove('show'), 4000);
     }
@@ -1908,7 +2046,7 @@ async function setSound(on) {
     STATE.sound = false;
     $('btnSound').classList.remove('on');
     $('btnSound').setAttribute('aria-pressed', 'false');
-    $('soundLbl').textContent = 'SOUND OFF';
+    $('soundLbl').textContent = 'Sound Off';
     clearTimeout(bellTimer);
     if (audioCtx && masterGain) {
       const now = audioCtx.currentTime;
@@ -1978,9 +2116,14 @@ function enterMode(mode, fromRoute = false) {
     clearGateSeq();
     $('siegeDim').classList.remove('on');
     gsap.to($('chrCaption'), { opacity: 0, duration: 0.3 });
-    REVEAL_TARGETS.forEach(id => { const g = M_BY_ID[id].group; if (g) { g.visible = true; g.scale.y = 1; } });
+    REVEAL_TARGETS.forEach(id => { const g = getRevealGroup(id); if (g) { g.visible = true; g.scale.y = 1; } });
+    if (outerWallsGrp) { outerWallsGrp.visible = true; outerWallsGrp.scale.y = 1; }
+    if (innerWallsGrp) { innerWallsGrp.visible = true; innerWallsGrp.scale.y = 1; }
+    prevRevealChap = -1;
+    markShadowDirty();
     if (!fromRoute) setHash('/');
   } else {
+    finishIntro();
     if (STATE.selectedId) deselectMonument(true);
     if (!fromRoute) setHash(mode === 'present' ? '/present' : '/chronicle');
     goToChapter(mode === 'present' ? 0 : STATE.chapterIdx, true);
@@ -2052,6 +2195,7 @@ function keyboardCamera(dt) {
   v.target.addScaledVector(dir, fwd * speed).addScaledVector(right, side * speed);
   v.target.x = THREE.MathUtils.clamp(v.target.x, -36, 26); v.target.z = THREE.MathUtils.clamp(v.target.z, -30, 30);
   applyView(v);
+  markShadowDirty();
 }
 
 function loop() {
@@ -2099,7 +2243,10 @@ function loop() {
 
   keyboardCamera(dt);
   controls.update();
-  if (frame % (STATE.lowPerf ? 4 : 2) === 0) renderer.shadowMap.needsUpdate = true;
+  if (shadowDirty) {
+    renderer.shadowMap.needsUpdate = true;
+    shadowDirty = false;
+  }
   renderer.render(scene, camera);
   updatePins();
 
@@ -2114,6 +2261,36 @@ function loop() {
 /* ============================================================================
    INIT (Startup, Events, Debug API)
    ============================================================================ */
+function disposeObject(obj) {
+  if (!obj) return;
+  try {
+    obj.traverse((child) => {
+      if (child.geometry && !SHARED_ASSETS.has(child.geometry)) {
+        child.geometry.dispose();
+      }
+      const mats = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
+      for (const mat of mats) {
+        if (!mat || SHARED_ASSETS.has(mat)) continue;
+        for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap']) {
+          if (mat[key] && !SHARED_ASSETS.has(mat[key])) mat[key].dispose();
+        }
+        mat.dispose();
+      }
+    });
+  } catch (err) {
+    console.warn('disposeObject warning:', err);
+  }
+}
+
+function finishIntro() {
+  document.body.classList.remove('intro-active');
+  const ov = $('introOverlay');
+  if (ov) {
+    ov.classList.remove('show');
+    $('introActions').classList.remove('ready');
+  }
+}
+
 function measureTriangles() {
   let tris = 0;
   scene.traverse((o) => {
@@ -2144,6 +2321,10 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { KEYS[e.key.toLowerCase()] = false; });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); placeKnob(); });
 addEventListener('hashchange', applyRoute);
+addEventListener('pagehide', () => disposeObject(scene));
+
+$('btnStartTour').onclick = () => { finishIntro(); enterMode('chronicle'); goToChapter(0, true); };
+$('btnExploreFreely').onclick = () => { finishIntro(); };
 
 $('btnMobMenu').onclick = () => $('hdrMenu').classList.toggle('open');
 $('btnChronicle').onclick = () => enterMode(STATE.mode === 'chronicle' ? 'explore' : 'chronicle');
@@ -2175,14 +2356,16 @@ window.fort = { setTheme };
   const steps = [
     ['Shaping the rocky hill…', buildTerrain],
     ['Raising perimeter walls…', buildWalls],
-    ['Carving monuments & gates…', buildMonuments],
-    ['Adding living details…', () => { buildInterior(); buildLife(); }]
+    ['Carving gates & monuments…', buildMonuments],
+    ['Populating interior town…', buildInterior],
+    ['Adding living details…', buildLife],
+    ['Preparing chronicle & UI…', setupStoryAndChronicleUI]
   ];
   try {
     for (let i = 0; i < steps.length; i++) {
       $('loadTxt').textContent = steps[i][0];
-      $('loadPct').textContent = Math.round(((i + 1) / steps.length) * 100) + '%';
       steps[i][1]();
+      $('loadPct').textContent = Math.round(((i + 1) / steps.length) * 100) + '%';
       await new Promise(r => requestAnimationFrame(r));
     }
 
@@ -2191,7 +2374,6 @@ window.fort = { setTheme };
     gateLight = new THREE.PointLight('#FFC870', 0, 18, 1.4); scene.add(gateLight);
 
     window.__chittorStats = { triangles: measureTriangles() };
-    setupStoryAndChronicleUI();
     applyTheme(0);
     const hv = homeView();
     applyView({ target: new THREE.Vector3(-4, 14, 0), radius: hv.radius * 1.55, phi: 0.58, theta: hv.theta - 0.6 });
@@ -2202,13 +2384,42 @@ window.fort = { setTheme };
     document.body.classList.add('ready');
     placeKnob();
 
-    if (location.hash && location.hash !== '#/') applyRoute();
-    else flyTo(hv, 3.6);
+    if (location.hash && location.hash !== '#/') {
+      applyRoute();
+    } else if (STATE.reducedMotion) {
+      applyView(hv);
+    } else {
+      document.body.classList.add('intro-active');
+      const ov = $('introOverlay');
+      gsap.to({ k: 0 }, {
+        k: 1,
+        duration: 4.0,
+        ease: 'power2.inOut',
+        onStart: () => { setTimeout(() => ov.classList.add('show'), 800); },
+        onUpdate: function () {
+          const k = this.targets()[0].k;
+          const startPos = { target: new THREE.Vector3(-4, 14, 0), radius: hv.radius * 1.55, phi: 0.58, theta: hv.theta - 0.6 };
+          applyView({
+            target: startPos.target.clone().lerp(hv.target, k),
+            radius: startPos.radius + (hv.radius - startPos.radius) * k,
+            phi: startPos.phi + (hv.phi - startPos.phi) * k,
+            theta: startPos.theta + (hv.theta - startPos.theta) * k
+          });
+          markShadowDirty();
+        },
+        onComplete: () => {
+          flying = false; controls.enabled = true; controls.update(); markShadowDirty();
+          setTimeout(() => { if (document.body.classList.contains('intro-active')) $('introActions').classList.add('ready'); }, 2000);
+        }
+      });
+    }
     loop();
   } catch (err) {
     console.error(err);
+    $('loadPct').style.display = 'none';
+    $('loadTxt').textContent = 'The scene could not load. Please refresh.';
     $('err').style.display = 'block';
-    $('err').textContent = 'Error initializing experience: ' + err.message;
+    $('err').textContent = 'The scene could not load. Please refresh.';
   }
 })();
 </script>
